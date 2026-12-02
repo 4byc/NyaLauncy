@@ -104,7 +104,7 @@ No PC skills needed: you only copy files over USB.
 1. Download `NyaLauncy-vX.YY.zip` from the [Releases page](../../releases/latest)
    (under **Assets**) and unzip it.
 2. Connect the PSP to the PC and turn on **USB Connection** in the XMB
-   (Settings → System → USB Connection). The PSP shows up as a drive.
+   (Settings → USB Connection). The PSP shows up as a drive.
    On a PSP Go, pick the **internal storage** (the bigger drive).
 3. Copy the `PSP` folder from the zip to the root of that drive. Windows asks to
    merge it with the existing `PSP` folder: say **yes**. You should now have
