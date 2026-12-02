@@ -1,16 +1,47 @@
+<p align="center">
+  <img src="docs/promo/promo-en.png" alt="NyaLauncy: compact launcher for PSP Go" width="800">
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><img src="https://img.shields.io/github/v/release/4byc/NyaLauncy?label=download&color=ff69b4" alt="Latest release"></a>
+  <img src="https://img.shields.io/badge/PSP%20Go-ARK--4%20%2F%20ARK--5-60d0ff" alt="PSP Go, ARK-4 or ARK-5">
+  <img src="https://img.shields.io/github/license/4byc/NyaLauncy?color=582870" alt="GPL-3.0">
+</p>
+
+<p align="center">
+  <a href="../../releases/latest"><b>Download</b></a> ·
+  <a href="#install-on-the-psp"><b>Install</b></a> ·
+  <a href="docs/FAQ.md"><b>FAQ</b></a> ·
+  <a href="docs/FAQ.id.md"><b>FAQ (Bahasa Indonesia)</b></a>
+</p>
+
 # NyaLauncy
 
-**Compact Launcher for PSP Go.**
+A small, text-based launcher for the **PSP Go**, built for the **ARK** custom
+firmware. Games, homebrew, plugins, files and save data in one place, with a
+colored ASCII theme, little chiptune sounds, and **Nya the NerdCat**, an
+animated mascot with opinions.
 
-A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
+- Your ISOs listed by their **real titles**, with favorites, categories and play stats
+- **Plugin manager**, **file manager** and **save data backup**, no PC needed
+- Hold **L+R** for USB from any screen
+- Boots straight into NyaLauncy if you want it to
+- **English and Bahasa Indonesia**
+- Never touches the firmware, and backs up every settings file before changing it
 
-> Early stage (v0.28). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+> Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61. Other models with ARK should work but are not tested yet.
 
-<p>
-  <img src="docs/screenshots/main-menu.png" alt="NyaLauncy main menu" width="480">
-  <img src="docs/screenshots/nerd-mode.png" alt="Nerd Mode with a big clock and a sleeping Nya" width="480">
+## Screenshots
+
+| English | Bahasa Indonesia |
+|:---:|:---:|
+| <img src="docs/screenshots/main-menu.png" alt="Main menu in English" width="400"> | <img src="docs/screenshots/main-menu-id.png" alt="Main menu in Indonesian" width="400"> |
+| <img src="docs/screenshots/nerd-mode.png" alt="Nerd Mode in English" width="400"> | <img src="docs/screenshots/nerd-mode-id.png" alt="Nerd Mode in Indonesian" width="400"> |
+
+<p align="center">
+  <img src="docs/screenshots/xmb.png" alt="NyaLauncy's pixel-art icon in the XMB"><br>
+  <sub>Nya's icon in the XMB</sub>
 </p>
-<p><img src="docs/screenshots/xmb.png" alt="NyaLauncy's icon in the XMB"></p>
 
 ## Features
 
@@ -29,7 +60,7 @@ A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** 
 - **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so ARK starts it as a Memory Stick app and `ms0:` stays the real Memory Stick even when the launcher lives on internal storage. If it is opened in redirected mode anyway, it restarts itself once to fix that.
 - **Clock reset warning.** A completely flat battery resets the PSP clock. NyaLauncy remembers the last plausible date; if the clock is suddenly before 2024 or earlier than that date, it shows a warning (set the time in XMB > Settings > Date & Time) and does not record wrong dates in the play statistics.
 - **Languages.** English (default) and Bahasa Indonesia, switched in Settings.
-- **XMB icon and background.** Pixel-art Nya with her glasses, drawn by `tools/make_art.py` (standard Python only).
+- **XMB icon and background.** Pixel-art Nya with her glasses, drawn by `tools/make_art.py` (standard Python only). `tools/make_promo.py` turns the screenshots in `docs/screenshots` into the promo images in `docs/promo` (English and Indonesian, 1600x900).
 - **Sound.** Small chiptune effects for moving, confirming, going back and warnings, and a meow from Nya when NyaLauncy opens or wakes up. All made in code, no audio files. Turn them off in Settings → Display & Sound.
 
 Settings (language, sound, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.

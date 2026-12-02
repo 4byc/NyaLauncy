@@ -113,7 +113,7 @@ static const char *dreams[LANG_COUNT][DREAM_COUNT] = {
         "zZz... um, actually... zZz",
     },
     {
-        "Jangan ganggu. Sedang compile mimpi",
+        "Jangan ganggu. Compile mimpi...",
         "Bermimpi dalam heksadesimal.",
         "Membaca: 'MIPS untuk Kucing', bab 7",
         "Lima menit lagi RAM-nya, please.",
