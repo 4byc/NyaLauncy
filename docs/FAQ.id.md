@@ -71,6 +71,11 @@ Bisa, lewat USB dengan plugin RemoteJoyLite. Panduannya ada di
 [MIRRORING.md](MIRRORING.md) (bahasa Inggris). Kalau gambar di PC berhenti waktu
 pindah game, tutup lalu buka lagi aplikasinya di PC. PSP-nya tetap jalan normal.
 
+**Kucing di menu utama itu siapa?**
+Itu Nya, maskot NyaLauncy. Kalau PSP-nya kelamaan dianggurin, dia pindah ke
+Nerd Mode dan ketiduran di sebelah jam. Tidak ada fungsinya, tapi menu jadi
+tidak sepi.
+
 ## Bahasa
 
 **Bisa ganti bahasa?**

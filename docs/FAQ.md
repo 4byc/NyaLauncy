@@ -68,6 +68,11 @@ in the XMB settings.
 **Can I show the PSP screen on my PC?**
 Yes, over USB with the RemoteJoyLite plugin. See [MIRRORING.md](MIRRORING.md).
 
+**Who is the cat on the main menu?**
+That's Nya, the mascot. Leave the PSP alone for a while and Nya moves to Nerd
+Mode and falls asleep next to the clock. It does nothing useful, but the menu
+feels less empty.
+
 ## Language
 
 **Can I change the language?**
