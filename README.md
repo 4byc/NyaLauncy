@@ -112,7 +112,7 @@ NyaLauncy every time the PSP turns on.
 
 - **Black screen or freeze at start:** turn the PSP off, then hold **START**
   while turning it on. This starts with all plugins off.
-- **NyaLauncy itself acts up:** hold **R** while opening it from the XMB (safe start: skips auto-start and resets the screen state).
+- **NyaLauncy itself acts up:** hold **R** while opening it from the XMB (safe start: skips auto-start and the start-up checks). It also turns on by itself if the last start crashed.
 - **Need ARK's own menu:** hold **R** while turning the PSP on for ARK Recovery.
 - NyaLauncy never touches the firmware (flash0), so it cannot brick the PSP.
 
