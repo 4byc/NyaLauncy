@@ -2,92 +2,83 @@
 
 *English version: [FAQ.md](FAQ.md)*
 
-Santai aja, bacanya sambil ngopi. ☕
-
 ## Umum
 
-**NyaLauncy itu apa sih?**
-Launcher kecil bergaya teks buat PSP. Isinya daftar game dan homebrew lengkap
-dengan judul aslinya, plus bisa nyalain/matiin plugin, ngurus file dan save
-data, sampai ngecek baterai dan memori. Semua dari satu tempat, nggak perlu
-bolak-balik XMB.
+**NyaLauncy itu apa?**
+Launcher kecil berbasis teks untuk PSP. Isinya daftar game dan homebrew dengan
+judul aslinya. Dari situ kamu juga bisa nyalain atau matiin plugin, ngatur file
+dan save data, dan ngecek baterai serta sisa memori.
 
-**Bisa di PSP aku nggak?**
-Dibuat dan dites di PSP Go (N1000, firmware 6.61, ARK-5). Harusnya jalan juga
-di PSP lain yang pakai ARK-4 atau ARK-5, tapi belum dites. Kalau kamu coba,
-kabarin ya!
+**Bisa jalan di PSP aku?**
+Dibuat dan dites di PSP Go (N1000, firmware 6.61, ARK-5). Harusnya bisa juga di
+PSP lain yang pakai ARK-4 atau ARK-5, tapi belum dites. Kalau kamu coba,
+kabari lewat GitHub.
 
 **Harus pakai CFW?**
-Iya, wajib ARK-4 atau ARK-5. NyaLauncy nggak masang CFW sendiri.
+Iya, ARK-4 atau ARK-5. NyaLauncy tidak memasang CFW.
 
-**Bayar nggak?**
-Gratis, open source (GPL-3.0). Nggak ada biaya admin, nggak ada "isi pulsa dulu".
+**Gratis?**
+Gratis dan open source, lisensinya GPL-3.0.
 
-**Ada game-nya sekalian?**
-Nggak ada, dan nggak akan pernah ada. Mainkan backup game yang kamu punya
-sendiri ya.
+**Sudah termasuk game?**
+Tidak, dan memang tidak akan ada. Mainkan backup game yang kamu punya sendiri.
 
 ## Keamanan
 
-**Bisa bikin PSP brick nggak?**
-Tenang, nggak. NyaLauncy nggak pernah nyentuh firmware (flash0). Yang diubah
-cuma file di memori, kayak `SEPLUGINS/PLUGINS.TXT` dan `SETTINGS.TXT` punya ARK,
-dan sebelum ngubah selalu bikin cadangan `.BAK` dulu. Jadi nggak usah panik
-kayak lupa matiin kompor.
+**Bisa bikin PSP brick?**
+Tidak. NyaLauncy tidak pernah menulis ke firmware (flash0). Yang diubah cuma file
+di memori, misalnya `SEPLUGINS/PLUGINS.TXT` dan `SETTINGS.TXT` milik ARK, dan
+sebelum mengubah selalu dibuat cadangan `.BAK`.
 
-**Layar hitam / nge-hang habis ganti plugin.**
-Matikan PSP, lalu tahan **START** sambil nyalain. PSP bakal jalan tanpa plugin,
-terus buka NyaLauncy → Plugins dan matikan plugin yang bikin ulah.
+**Layar hitam atau hang setelah ganti plugin.**
+Matikan PSP, lalu nyalakan lagi sambil menahan **START**. PSP akan jalan tanpa
+plugin. Setelah itu buka NyaLauncy → Plugins dan matikan plugin yang bermasalah.
 
-**NyaLauncy-nya crash pas dibuka.**
-Tahan **R** waktu membukanya (safe start). Kalau sebelumnya crash, dia juga
-otomatis masuk safe mode sendiri.
+**NyaLauncy crash waktu dibuka.**
+Tahan **R** waktu membukanya (safe start). Kalau pembukaan sebelumnya crash,
+NyaLauncy juga masuk safe mode dengan sendirinya.
 
 ## Pemakaian
 
-**Game aku nggak muncul di daftar.**
-Taruh file `.iso` / `.cso` di folder `ISO` di root memori. Folder di dalam
-`ISO` otomatis jadi kategori. Game PS1, game PSN dan homebrew ditaruh di
-`PSP/GAME` dan muncul di menu **Homebrew**.
+**Game aku tidak muncul di daftar.**
+Taruh file `.iso` / `.cso` di folder `ISO` di root memori. Folder di dalam `ISO`
+jadi kategori. Game PS1, game PSN, dan homebrew ditaruh di `PSP/GAME` dan muncul
+di menu **Homebrew**.
 
-**Gimana balik ke XMB biasa?**
-Menu Power (**START**) → Keluar / Restart ke XMB. Kalau pakai *Boot ke
-NyaLauncy*, tahan **SELECT** waktu nyalain PSP, atau matikan setting itu.
+**Cara balik ke XMB biasa?**
+Menu Power (**START**) → Keluar / Restart ke XMB. Kalau kamu pakai *Boot ke
+NyaLauncy*, tahan **SELECT** waktu menyalakan PSP, atau matikan setting itu.
 
-**Gimana copy file dari PC?**
-Tekan **L+R** di layar mana aja buat nyalain/matiin mode USB.
+**Cara copy file dari PC?**
+Tekan **L+R** di layar mana saja untuk menyalakan atau mematikan mode USB.
 
-**Memory Stick nggak kebaca di PSP Go.**
-NyaLauncy restart sekali sendiri biar bisa baca Memory Stick yang asli. Kalau
-masih nggak muncul, cek kartu M2-nya udah masuk bener atau belum. Di beberapa
-PSP Go yang pernah kena air, Memory Stick cuma kedeteksi kalau tombol wireless
-di posisi tertentu. Aneh tapi nyata.
+**Memory Stick tidak terbaca di PSP Go.**
+NyaLauncy me-restart dirinya sekali supaya bisa membaca Memory Stick yang asli.
+Kalau masih tidak muncul, cek apakah kartu M2 terpasang dengan benar. Di
+beberapa PSP Go yang pernah kena air, Memory Stick hanya terdeteksi kalau tombol
+wireless ada di posisi tertentu.
 
-**Ganti plugin kok nggak ngefek?**
-Perubahan plugin baru jalan setelah PSP dimatikan total lalu dinyalakan lagi
-(tahan tombol power beberapa detik). Sleep doang nggak cukup, ibarat
-"restart" cuma dengan merem sebentar.
+**Perubahan plugin tidak ada efeknya.**
+Perubahan plugin baru berlaku setelah PSP dimatikan total lalu dinyalakan lagi
+(tahan tombol power beberapa detik). Sleep saja tidak cukup.
 
-**Tanggal di statistik ngaco / muncul "Jam ter-reset?".**
-Jam PSP ke-reset, biasanya gara-gara baterai habis total. Atur lagi
+**Tanggal di statistik salah, atau muncul "Jam ter-reset?".**
+Jam PSP ter-reset, biasanya karena baterai sempat habis total. Atur ulang
 tanggalnya di setting XMB.
 
-**Layar PSP bisa ditampilin di PC?**
-Bisa, lewat USB pakai plugin RemoteJoyLite. Lihat [MIRRORING.md](MIRRORING.md)
-(bahasa Inggris). Kalau gambar di PC freeze waktu pindah game, tutup dan buka
-lagi aplikasinya di PC. PSP-nya sendiri aman.
+**Layar PSP bisa ditampilkan di PC?**
+Bisa, lewat USB dengan plugin RemoteJoyLite. Panduannya ada di
+[MIRRORING.md](MIRRORING.md) (bahasa Inggris). Kalau gambar di PC berhenti waktu
+pindah game, tutup lalu buka lagi aplikasinya di PC. PSP-nya tetap jalan normal.
 
 ## Bahasa
 
 **Bisa ganti bahasa?**
-Bisa: **Pengaturan → Bahasa** buat pindah antara English dan Bahasa Indonesia.
+Bisa, lewat **Pengaturan → Bahasa**. Pilihannya English dan Bahasa Indonesia.
 
 ## Bantuan
 
 **Nemu bug atau punya ide.**
 Buka issue di [halaman GitHub](https://github.com/4byc/NyaLauncy/issues).
-Tulis model PSP, firmware dan versi ARK-mu, plus apa yang kamu lakukan
-sebelum masalahnya muncul. Boleh pakai Bahasa Indonesia, santai aja.
-
-**Kenapa namanya NyaLauncy?**
-Karena ada kucing (Nya the NerdCat) dan dia launcher. Udah, gitu aja. 🐱
+Tulis model PSP, versi firmware dan ARK, dan apa yang kamu lakukan sebelum
+masalahnya muncul. Boleh pakai Bahasa Indonesia.
