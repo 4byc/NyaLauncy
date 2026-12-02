@@ -1,4 +1,5 @@
 # FAQ
+n*Bahasa Indonesia: [FAQ.id.md](FAQ.id.md)*
 
 ## General
 

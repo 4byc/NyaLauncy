@@ -116,7 +116,7 @@ NyaLauncy every time the PSP turns on.
 - **Need ARK's own menu:** hold **R** while turning the PSP on for ARK Recovery.
 - NyaLauncy never touches the firmware (flash0), so it cannot brick the PSP.
 
-More questions? See the [FAQ](docs/FAQ.md).
+More questions? See the [FAQ](docs/FAQ.md) ([Bahasa Indonesia](docs/FAQ.id.md)).
 
 ## Build
 
