@@ -23,6 +23,7 @@ A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** 
 - **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so ARK starts it as a Memory Stick app and `ms0:` stays the real Memory Stick even when the launcher lives on internal storage. If it is opened in redirected mode anyway, it restarts itself once to fix that.
 - **Clock reset warning.** A completely flat battery resets the PSP clock. NyaLauncy remembers the last plausible date; if the clock is suddenly before 2024 or earlier than that date, it shows a warning (set the time in XMB > Settings > Date & Time) and does not record wrong dates in the play statistics.
 - **Languages.** English (default) and Bahasa Indonesia, switched in Settings.
+- **XMB icon and background.** Pixel-art Nya with her glasses, drawn by `tools/make_art.py` (standard Python only).
 - **Sound.** Small chiptune effects for moving, confirming, going back and warnings, and a meow from Nya when NyaLauncy opens or wakes up. All made in code, no audio files. Turn them off in Settings → Display & Sound.
 
 Settings (language, sound, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.

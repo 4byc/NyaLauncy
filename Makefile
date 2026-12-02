@@ -12,6 +12,8 @@ EXTRA_TARGETS = EBOOT.PBP
 # is started as a Memory Stick app and ms0: stays the real Memory Stick.
 SFOFLAGS = -d EFAWARE=1
 PSP_EBOOT_TITLE = NyaLauncy
+PSP_EBOOT_ICON = assets/ICON0.PNG
+PSP_EBOOT_PIC1 = assets/PIC1.PNG
 
 EXTRA_CLEAN = $(OBJS:.o=.d)
 
