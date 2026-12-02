@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.31"
+#define NYA_VERSION "v0.32"
 
 // Theme colors (0x00BBGGRR)
 #define COL_BG      0x00201018   // deep purple background
@@ -91,6 +91,7 @@ void games_title_of(const char *path, char *out, int cap);
 // Counters for the main menu dashboard
 void games_count(int *internal, int *ms);
 void plugins_count(int *on, int *off);
+int  plugins_usb_busy(void);   // 1 if a USB plugin (RemoteJoyLite) is turned on
 int  storage_mb(const char *dev, u32 *total_mb, u32 *free_mb);   // <0 on error
 int  ms0_is_alias(void);    // 1 if ms0: is just the internal storage redirected
 
@@ -103,5 +104,6 @@ int  usb_toggle(void);      // returns <0 on error
 int  usb_last_error(void);
 int  usb_state_changed(void);
 int  usb_linked_seconds(void);   // -1 when the PC link is down
+int  usb_take_pc_changes(void);  // 1 once after USB was turned off
 
 #endif

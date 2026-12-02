@@ -387,6 +387,9 @@ static void draw(UiList *list, UiNote note) {
             note = NOTE(NOTE_INFO, L("Protected: cannot be deleted or moved.",
                                      "Dilindungi: tidak bisa dihapus atau dipindah."));
     }
+    if (note.kind == NOTE_NONE && count >= MAX_ENTRIES)   // the scan stops at the limit
+        note = NOTE(NOTE_INFO, L("Folder full: only the first 256 items are shown.",
+                                 "Folder penuh: hanya 256 item pertama yang tampil."));
     ui_note(note);
     if (tab == TAB_SAVE)
         ui_footer(L("/\\ actions   L/R tab   O back   L+R USB", "/\\ aksi   L/R tab   O kembali   L+R USB"));

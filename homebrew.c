@@ -162,6 +162,9 @@ void homebrew_screen(void) {
                 ui_color(COL_DIM, COL_BG);
                 printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, apps[list.sel].path);
                 ui_color(COL_TEXT, COL_BG);
+                if (app_count >= MAX_APPS)      // the scan stops at the limit
+                    ui_note(NOTE(NOTE_INFO, L("List full: only the first 128 apps are shown.",
+                                              "Daftar penuh: hanya 128 aplikasi pertama yang tampil.")));
             }
             ui_footer(L("X launch   /\\ rescan   O back   L+R USB",
                         "X jalankan   /\\ pindai   O kembali   L+R USB"));

@@ -84,8 +84,12 @@ static void draw_info(const ScePspDateTime *t) {
 
     pspDebugScreenSetXY(x, CLOCK_Y + 3);
     ui_color(COL_DIM, COL_BG);  printf("USB     ");
+    int linked = usb_linked_seconds();
     ui_color(usb_is_on() ? COL_GOOD : COL_DIM, COL_BG);
-    printf("%-6s", usb_is_on() ? L("on", "nyala") : L("off", "mati"));
+    if (linked >= 0)                            // time linked to the PC
+        printf("PC %02d:%02d:%02d", linked / 3600 % 100, linked / 60 % 60, linked % 60);
+    else
+        printf("%-11s", usb_is_on() ? L("on", "nyala") : L("off", "mati"));
 
     pspDebugScreenSetXY(x, CLOCK_Y + 4);
     ui_color(COL_DIM, COL_BG);  printf("CPU     ");
@@ -214,6 +218,7 @@ void nerd_mode_screen(void) {
     int taps = 0, tap_timer = 0;
     while (1) {
         sceCtrlPeekBufferPositive(&pad, 1);
+        usb_state_changed();                    // keeps the USB link timer right
         unsigned int now = pad.Buttons & 0xFFFF;
         if (now & ~prev) {                      // a new press
             taps++;

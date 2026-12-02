@@ -314,6 +314,9 @@ void home_screen(int safe_mode) {
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) full = 1;
+        // USB was just turned off (here or on another screen): the PC may
+        // have added or removed games, apps or plugins.
+        if (!usb_is_on() && usb_take_pc_changes()) { refresh_stats(); full = 1; }
         if (ui_list_input(&list, p & (PSP_CTRL_UP | PSP_CTRL_DOWN), MENU_COUNT, 0)) nav = 1;
         int open = -1;
         if (p & PSP_CTRL_CROSS)    open = list.sel;
@@ -328,7 +331,9 @@ void home_screen(int safe_mode) {
             case OPEN_SETTINGS: settings_screen(); break;
             case OPEN_POWER:    power_screen(); break;
             }
-            refresh_stats();        // something may have changed in there
+            // Only Files and Plugins change the counts; rescanning both
+            // storages after every screen made the menu slow to come back.
+            if (open == OPEN_FILES || open == OPEN_PLUGINS) refresh_stats();
             qframes = 0;            // the language may have changed: restart the remark
             safe_mode = 0;          // the safe-mode note has been seen
             full = 1;

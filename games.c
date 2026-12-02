@@ -114,7 +114,8 @@ static void scan_dir(const char *dir, const char *folder, int internal, int with
     while (sceIoDread(d, &ent) > 0 && game_count < MAX_GAMES) {
         if (ent.d_name[0] == '.') { memset(&ent, 0, sizeof(ent)); continue; }
         if (FIO_S_ISDIR(ent.d_stat.st_mode)) {
-            if (!folder) {
+            // ISO/VIDEO holds UMD Video ISOs (movies) for the XMB, not games.
+            if (!folder && strcasecmp(ent.d_name, "VIDEO") != 0) {
                 char sub[PATH_LEN];
                 snprintf(sub, sizeof(sub), "%s/%s", dir, ent.d_name);
                 char name[32];
@@ -269,6 +270,11 @@ static void draw_details(const Game *g, UiNote note) {
     ui_color(COL_TEXT, COL_BG);
 
     if (note.kind != NOTE_NONE) { ui_note(note); return; }
+    if (game_count >= MAX_GAMES) {      // the scan stops at the limit
+        ui_note(NOTE(NOTE_INFO, L("List full: only the first 256 games are shown.",
+                                  "Daftar penuh: hanya 256 game pertama yang tampil.")));
+        return;
+    }
     static char line[80];
     const PlayStat *s = stats_find(g->path);
     if (s && s->last > 0)

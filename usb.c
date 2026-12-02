@@ -39,6 +39,9 @@ static int load_modules(void) {
 }
 
 static int last_err = 0;
+static int pc_touched = 0;          // USB was on: storage may have changed
+
+int usb_take_pc_changes(void) { int t = pc_touched; pc_touched = 0; return t; }
 
 int usb_is_on(void)      { return usb_on; }
 int usb_last_error(void) { return last_err; }
@@ -63,6 +66,7 @@ int usb_enable(void) {
 
 void usb_disable(void) {
     if (!usb_on) return;
+    pc_touched = 1;                 // the PC may have changed files
     sceUsbDeactivate(USB_PID);
     sceUsbStop(PSP_USBSTOR_EF_DRIVERNAME, 0, 0);
     sceUsbStop(PSP_USBSTOR_DRIVERNAME, 0, 0);
@@ -200,7 +204,10 @@ void usb_screen(void) {
             // row near the bottom, and text printed after it would scroll
             // the whole screen.
             static char err[64];
-            if (last_err < 0) {
+            if (last_err < 0 && plugins_usb_busy()) {
+                ui_note(NOTE(NOTE_ERROR, L("RemoteJoyLite holds USB: turn it off in Plugins, restart.",
+                                           "RemoteJoyLite memakai USB: matikan di Plugins, restart.")));
+            } else if (last_err < 0) {
                 snprintf(err, sizeof(err), L("Failed to enable USB (code 0x%08X).",
                                              "Gagal menyalakan USB (kode 0x%08X)."), last_err);
                 ui_note(NOTE(NOTE_ERROR, err));

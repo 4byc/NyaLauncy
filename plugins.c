@@ -82,6 +82,15 @@ void plugins_count(int *on, int *off) {
     }
 }
 
+// RemoteJoyLite (screen mirroring) takes the USB port for itself, so USB
+// storage mode cannot start while it is on. Used to explain a USB failure.
+int plugins_usb_busy(void) {
+    load_all();
+    for (int i = 0; i < item_count; i++)
+        if (items[i].e.enabled && strstr(items[i].e.path, "RemoteJoy")) return 1;
+    return 0;
+}
+
 static int any_dirty(void) {
     for (int i = 0; i < file_count; i++) if (file_dirty[i]) return 1;
     return 0;
