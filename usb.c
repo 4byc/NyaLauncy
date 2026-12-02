@@ -81,8 +81,63 @@ int usb_state_changed(void) {
     return 1;
 }
 
+// Nya at the bottom of the screen shows the USB state at a glance:
+// asleep when USB is off, looking around while it waits for the cable or
+// the PC, and hauling boxes between the PSP and the PC once linked.
+// The PSP cannot see which files the PC copies, so the hauling runs the
+// whole time the link is up; it means "connected", not "copying now".
+#define ART_X 2
+#define ART_Y 24
+#define LANE  44                        // steps Nya walks between PSP and PC
+enum { ART_OFF, ART_WAIT, ART_LINK };
+
+static void art_line(int y, int pos, const char *s, int col) {
+    pspDebugScreenSetXY(ART_X, y);
+    ui_color(col, COL_BG);
+    printf("%*s%-*s", 6 + pos, "", LANE + 14 - pos, s);
+}
+
+static void draw_art(int mode, int tick, unsigned long long linked_since) {
+    int pos = 0, box = 0;
+    const char *face;
+    if (mode == ART_LINK) {
+        int cyc = tick % (LANE * 2);
+        pos = cyc < LANE ? cyc : LANE * 2 - 1 - cyc;
+        box = cyc < LANE;               // full box to the PC, empty-handed back
+        face = box ? "( ^w^ )[#]" : "( ^w^ )";
+    } else if (mode == ART_WAIT) {
+        face = (tick % 16) < 2 ? "( -.- ) ?" : ((tick / 16) % 2 ? "( o.o )  ?" : "( o.o ) ?");
+    } else {
+        static const char *zz[] = { "( -.- ) z", "( -.- ) zZ", "( -.- ) zZz" };
+        face = zz[(tick / 8) % 3];
+    }
+    art_line(ART_Y,     pos, " /\\_/\\", COL_ACCENT);
+    art_line(ART_Y + 1, pos, face, COL_TEXT);
+
+    pspDebugScreenSetXY(ART_X, ART_Y + 2);
+    ui_color(COL_ACCENT2, COL_BG); printf("[PSP]");
+    ui_color(mode == ART_LINK ? COL_GOOD : COL_LINE, COL_BG);
+    for (int i = 0; i < LANE + 7; i++) printf(mode == ART_LINK ? "=" : "-");
+    ui_color(mode == ART_LINK ? COL_ACCENT2 : COL_DIM, COL_BG); printf("[PC]");
+
+    pspDebugScreenSetXY(ART_X, ART_Y + 3);
+    ui_color(COL_DIM, COL_BG);
+    if (mode == ART_LINK) {
+        unsigned int s = (unsigned int)((sceKernelGetSystemTimeWide() - linked_since) / 1000000);
+        printf(L("Linked to the PC for %02u:%02u:%02u. Nya is on delivery duty.   ",
+                 "Terhubung ke PC %02u:%02u:%02u. Nya siap angkut file.          "),
+               s / 3600, s / 60 % 60, s % 60);
+    } else if (mode == ART_WAIT) {
+        printf("%-60s", L("Nya is waiting for the PC...", "Nya menunggu PC..."));
+    } else {
+        printf("%-60s", L("USB is off. Nya is napping.", "USB mati. Nya tidur siang."));
+    }
+    ui_color(COL_TEXT, COL_BG);
+}
+
 void usb_screen(void) {
-    int dirty = 1;
+    int dirty = 1, frames = 0, tick = 0, mode = -1;
+    unsigned long long linked_since = 0;
 
     while (1) {
         unsigned int p = ui_read_pressed();
@@ -90,9 +145,17 @@ void usb_screen(void) {
         if (p & PSP_CTRL_CROSS) { usb_toggle(); dirty = 1; }
         if (p & PSP_CTRL_CIRCLE) return;    // USB stays as it is
 
+        int state = usb_on ? sceUsbGetState() : 0;
+        int now = !usb_on ? ART_OFF
+                : (state & PSP_USB_CONNECTION_ESTABLISHED) ? ART_LINK : ART_WAIT;
+        if (now != mode) {
+            if (now == ART_LINK) linked_since = sceKernelGetSystemTimeWide();
+            mode = now; tick = 0; dirty = 1;
+        }
+
         if (dirty) {
             dirty = 0;
-            int state = usb_on ? sceUsbGetState() : 0;
+            frames = 0;
             ui_header(L("USB Connection", "Koneksi USB"));
             static char err[64];
             if (last_err < 0) {
@@ -128,6 +191,11 @@ void usb_screen(void) {
             ui_color(COL_TEXT, COL_BG);
             ui_footer(L("X %s   O back   L+R USB", "X %s   O kembali   L+R USB"),
                       usb_on ? L("turn USB off", "matikan USB") : L("turn USB on", "nyalakan USB"));
+            draw_art(mode, tick, linked_since);
+        }
+        if (++frames >= 6) {                // 10 steps a second
+            frames = 0;
+            draw_art(mode, ++tick, linked_since);
         }
         sceDisplayWaitVblankStart();
     }
