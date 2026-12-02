@@ -10,9 +10,7 @@ EXTRA_TARGETS = EBOOT.PBP
 
 # EFAWARE tells ARK this app handles the PSP Go internal storage itself, so it
 # is started as a Memory Stick app and ms0: stays the real Memory Stick.
-# DISC_ID gives NyaLauncy a fixed ID, so tools such as PRXshot keep using
-# the same folder (PSP/SCREENSHOT/NYAL00001) after an update.
-SFOFLAGS = -d EFAWARE=1 -s DISC_ID=NYAL00001
+SFOFLAGS = -d EFAWARE=1
 PSP_EBOOT_TITLE = NyaLauncy
 PSP_EBOOT_ICON = assets/ICON0.PNG
 PSP_EBOOT_PIC1 = assets/PIC1.PNG
