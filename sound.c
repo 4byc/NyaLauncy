@@ -24,7 +24,7 @@ typedef struct {
 typedef struct { int count; Note notes[MAX_NOTES]; } Sound;
 
 static const Sound sounds[SND_COUNT] = {
-    [SND_MOVE]  = { 1, { { WAVE_SQUARE,   1800, 1800,  12, 18, 0 } } },
+    [SND_MOVE]  = { 1, { { WAVE_SQUARE,   1568, 1568,  35, 28, 0 } } },
     [SND_OK]    = { 2, { { WAVE_SQUARE,    988,  988,  45, 30, 0 },
                          { WAVE_SQUARE,   1319, 1319,  70, 30, 0 } } },
     [SND_BACK]  = { 2, { { WAVE_SQUARE,   1319, 1319,  40, 26, 0 },
