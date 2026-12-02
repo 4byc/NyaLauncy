@@ -84,7 +84,7 @@ tidak sepi.
 ## Bahasa
 
 **Bisa ganti bahasa?**
-Bisa, lewat **Pengaturan → Bahasa**. Pilihannya English dan Bahasa Indonesia.
+Bisa, lewat **Pengaturan → Tampilan & Suara → Bahasa**. Pilihannya English dan Bahasa Indonesia.
 
 ## Bantuan
 

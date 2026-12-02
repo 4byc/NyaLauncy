@@ -105,7 +105,40 @@ static void clock_label(int mhz, char *out, int cap) {
     else               snprintf(out, cap, "%d MHz", mhz);
 }
 
-void settings_screen(void) {
+// ---------- groups ----------
+// Settings are split into small groups so no screen is a long list. Each
+// group lists item ids from the enum above and ends with Back.
+#define GROUP_COUNT 5
+enum { GRP_LOOK, GRP_GAME, GRP_SYSTEM, GRP_POWER, GRP_BACK };
+
+static const char *group_names[LANG_COUNT][GROUP_COUNT] = {
+    { "Display & Sound", "Games", "System", "Power", "Back" },
+    { "Tampilan & Suara", "Game", "Sistem", "Daya", "Kembali" },
+};
+static const char *group_desc[LANG_COUNT][GROUP_COUNT] = {
+    {
+        "Sound, language, and when Nya naps.",
+        "CPU speed for games and auto-start.",
+        "Boot into NyaLauncy, USB and system info.",
+        "Reload NyaLauncy, ARK launcher, XMB, restart, sleep or shut down.",
+        "Back to the main menu.",
+    },
+    {
+        "Suara, bahasa, dan kapan Nya tidur.",
+        "Kecepatan CPU game dan auto-mulai.",
+        "Boot ke NyaLauncy, USB dan info sistem.",
+        "Muat ulang, launcher ARK, XMB, restart, tidur atau matikan.",
+        "Kembali ke menu utama.",
+    },
+};
+
+static const int look_items[]   = { SET_SOUND, SET_LANG, SET_IDLE, SET_NERD, SET_BACK };
+static const int game_items[]   = { SET_CLOCK, SET_AUTO, SET_BACK };
+static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_BACK };
+#define N_ITEMS(a) (int)(sizeof(a) / sizeof(a[0]))
+
+// One group: a short list of settings, changed with X.
+static void group_screen(int group, const int *items, int count) {
     UiList list = { 0, 0 };
     int dirty = 1;
     UiNote note = NO_NOTE;
@@ -114,9 +147,9 @@ void settings_screen(void) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) dirty = 1;
         if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return;
-        if (ui_list_input(&list, p, SETTINGS_COUNT, 0)) { note = NO_NOTE; dirty = 1; }
+        if (ui_list_input(&list, p, count, 0)) { note = NO_NOTE; dirty = 1; }
         if (p & PSP_CTRL_CROSS) {
-            switch (list.sel) {
+            switch (items[list.sel]) {
             case SET_BACK:  return;
             case SET_USB:   usb_screen(); break;
             case SET_INFO:  sysinfo_screen(); break;
@@ -139,10 +172,11 @@ void settings_screen(void) {
         if (dirty) {
             dirty = 0;
             char label[40];
-            ui_header(L("Settings", "Pengaturan"));
-            for (int i = 0; i < SETTINGS_COUNT; i++) {
+            ui_header(group_names[g_lang][group]);
+            for (int n = 0; n < count; n++) {
+                int i = items[n];
                 const char *name = settings_items[g_lang][i];
-                int s = i == list.sel;
+                int s = n == list.sel;
                 switch (i) {
                 case SET_LANG:  ui_item(s, "%s: %s", name, lang_name(g_lang)); break;
                 case SET_IDLE:  ui_item(s, "%s: %s", name, idle_name(g_idle)); break;
@@ -155,11 +189,47 @@ void settings_screen(void) {
             }
             printf("\n");
             ui_color(COL_DIM, COL_BG);
-            printf(" %s\n", settings_desc[g_lang][list.sel]);
+            printf(" %s\n", settings_desc[g_lang][items[list.sel]]);
             ui_note(note);
             ui_color(COL_TEXT, COL_BG);
             ui_footer(L("X open/change   O back   L+R USB   hold SELECT Nerd Mode",
                         "X buka/ganti   O kembali   L+R USB   tahan SELECT Nerd Mode"));
+        }
+        sceDisplayWaitVblankStart();
+    }
+}
+
+void settings_screen(void) {
+    UiList list = { 0, 0 };
+    int dirty = 1;
+    while (1) {
+        unsigned int p = ui_read_pressed();
+        if (p & UI_REDRAW) dirty = 1;
+        if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return;
+        if (ui_list_input(&list, p, GROUP_COUNT, 0)) dirty = 1;
+        if (p & PSP_CTRL_CROSS) {
+            switch (list.sel) {
+            case GRP_LOOK:   group_screen(GRP_LOOK, look_items, N_ITEMS(look_items)); break;
+            case GRP_GAME:   group_screen(GRP_GAME, game_items, N_ITEMS(game_items)); break;
+            case GRP_SYSTEM: group_screen(GRP_SYSTEM, system_items, N_ITEMS(system_items)); break;
+            case GRP_POWER:  power_screen(); break;
+            case GRP_BACK:   return;
+            }
+            dirty = 1;
+        }
+        if (dirty) {
+            dirty = 0;
+            ui_header(L("Settings", "Pengaturan"));
+            for (int i = 0; i < GROUP_COUNT; i++) {
+                int sub = i < GRP_POWER;            // opens a group of settings
+                ui_item(i == list.sel, sub ? "%-20s >" : "%s", group_names[g_lang][i]);
+            }
+            printf("\n");
+            ui_color(COL_DIM, COL_BG);
+            printf(" %s\n", group_desc[g_lang][list.sel]);
+            ui_color(COL_TEXT, COL_BG);
+            ui_footer(L("X open   O back   L+R USB   hold SELECT Nerd Mode",
+                        "X buka   O kembali   L+R USB   tahan SELECT Nerd Mode"));
         }
         sceDisplayWaitVblankStart();
     }

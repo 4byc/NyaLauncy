@@ -4,7 +4,7 @@
 
 A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
 
-> Early stage (v0.25). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+> Early stage (v0.26). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
 
 ## Features
 
@@ -23,8 +23,9 @@ A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** 
 - **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so ARK starts it as a Memory Stick app and `ms0:` stays the real Memory Stick even when the launcher lives on internal storage. If it is opened in redirected mode anyway, it restarts itself once to fix that.
 - **Clock reset warning.** A completely flat battery resets the PSP clock. NyaLauncy remembers the last plausible date; if the clock is suddenly before 2024 or earlier than that date, it shows a warning (set the time in XMB > Settings > Date & Time) and does not record wrong dates in the play statistics.
 - **Languages.** English (default) and Bahasa Indonesia, switched in Settings.
+- **Sound.** Small chiptune effects for moving, confirming, going back and warnings, and a meow from Nya when NyaLauncy opens or wakes up. All made in code, no audio files. Turn them off in Settings → Display & Sound.
 
-Settings (language, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.
+Settings (language, sound, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.
 
 ## Extras
 
@@ -34,15 +35,19 @@ Settings (language, idle time, auto-start, recently played, favorites and play s
 
 ```
 Main menu            Settings (△)
-  Game                 USB Connection   (hold L+R)
-  Homebrew             System Info
-  Files                Nerd Mode        (hold SELECT)
-  Plugins              Nap after        Off / 30 s / 1 min / 5 min
-  Settings             Game CPU speed   ARK default / 222-333 MHz
-                       Auto-start last game
-                       Boot into NyaLauncy
-                       Language         English / Bahasa Indonesia
-                       Power            (START)
+  Game                 Display & Sound >
+  Homebrew               Sound            On / Off
+  Files                  Language         English / Bahasa Indonesia
+  Plugins                Nap after        Off / 30 s / 1 min / 5 min
+  Settings               Nerd Mode        (hold SELECT)
+                       Games >
+                         Game CPU speed   ARK default / 222-333 MHz
+                         Auto-start last game
+                       System >
+                         Boot into NyaLauncy
+                         USB Connection   (hold L+R)
+                         System Info
+                       Power              (START)
                          Reload NyaLauncy / Open ARK launcher / Exit to XMB /
                          Restart / Sleep / Shut down
 ```
@@ -99,7 +104,7 @@ No PC skills needed: you only copy files over USB.
 1. Download `NyaLauncy-vX.YY.zip` from the [Releases page](../../releases/latest)
    (under **Assets**) and unzip it.
 2. Connect the PSP to the PC and turn on **USB Connection** in the XMB
-   (Settings → USB Connection). The PSP shows up as a drive.
+   (Settings → System → USB Connection). The PSP shows up as a drive.
    On a PSP Go, pick the **internal storage** (the bigger drive).
 3. Copy the `PSP` folder from the zip to the root of that drive. Windows asks to
    merge it with the existing `PSP` folder: say **yes**. You should now have
@@ -111,7 +116,7 @@ No PC skills needed: you only copy files over USB.
 
 ### Optional: start NyaLauncy instead of the XMB
 
-In NyaLauncy open **Settings → Boot into NyaLauncy**. ARK will then start
+In NyaLauncy open **Settings → System → Boot into NyaLauncy**. ARK will then start
 NyaLauncy every time the PSP turns on.
 
 - Hold **SELECT** while turning the PSP on to get the normal XMB once.

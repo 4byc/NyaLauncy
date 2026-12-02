@@ -81,7 +81,7 @@ feels less empty.
 ## Language
 
 **Can I change the language?**
-Yes: **Settings → Language** switches between English and Bahasa Indonesia.
+Yes: **Settings → Display & Sound → Language** switches between English and Bahasa Indonesia.
 
 ## Help
 
