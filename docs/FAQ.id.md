@@ -58,6 +58,11 @@ Kalau masih tidak muncul, cek apakah kartu M2 terpasang dengan benar. Di
 beberapa PSP Go yang pernah kena air, Memory Stick hanya terdeteksi kalau tombol
 wireless ada di posisi tertentu.
 
+**Pencet kombinasi tombol, tiba-tiba muncul menu aneh di game.**
+Itu dari plugin, bukan NyaLauncy. Plugin punya kombinasi tombolnya sendiri
+(misalnya menu cheat atau save state). Cek readme plugin itu, atau matikan
+lewat NyaLauncy → Plugins. NyaLauncy sendiri tidak menyertakan plugin apa pun.
+
 **Perubahan plugin tidak ada efeknya.**
 Perubahan plugin baru berlaku setelah PSP dimatikan total lalu dinyalakan lagi
 (tahan tombol power beberapa detik). Sleep saja tidak cukup.

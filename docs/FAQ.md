@@ -57,6 +57,11 @@ not show up, check that the M2 card is seated properly. On some damaged PSP Go
 units the Memory Stick is only detected with the wireless switch in one
 position.
 
+**A button combo opened a strange menu in my game.**
+That is a plugin, not NyaLauncy. Plugins add their own button combos (for
+example a cheat or save-state menu). Check the plugin's readme, or turn it off
+in NyaLauncy → Plugins. NyaLauncy does not ship any plugins.
+
 **Plugin changes do nothing.**
 Plugin changes only apply after turning the PSP fully off and on (hold the
 power switch for a few seconds). A quick sleep is not enough.

@@ -67,6 +67,22 @@ Main menu            Settings (△)
 
 Plugin changes take effect after you restart the PSP.
 
+### Before you turn plugins on
+
+NyaLauncy does not include any plugins. It only switches the ones already in
+your `SEPLUGINS/PLUGINS.TXT` on and off.
+
+- **Plugins have their own buttons.** Most add a menu or action you open with a
+  button combo while a game runs, and some combos can clash with a game's
+  controls. Check each plugin's readme before turning it on. On the PSP
+  NyaLauncy was tested on, for example, PSPStates opens with L+R in a game and
+  CWCheat with SELECT. Your setup may use other buttons.
+- **Turn on only plugins you know.** If the PSP freezes or shows a black screen
+  after a change, turn it off, then hold **START** while turning it on. That
+  starts without plugins, so you can turn the bad one off again.
+- In the Plugins screen, **X** only marks a change. Nothing is saved until you
+  press **START**, and leaving with **O** asks first.
+
 ## Install on the PSP
 
 No PC skills needed: you only copy files over USB.
