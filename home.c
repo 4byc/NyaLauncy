@@ -29,14 +29,14 @@ static const char *menu_desc[LANG_COUNT][MENU_COUNT][2] = {
         { "Launch homebrew, PS1 and PSN games from",        "PSP/GAME on any storage." },
         { "Copy, move and delete files; back up or delete", "save data. No PC needed." },
         { "Turn ARK plugins on or off. Changes apply after", "a restart." },
-        { "USB, System Info, Nerd Mode, Language and Power", "(reload, restart, sleep, shut down). Shortcut: /\\" },
+        { "Display & Sound, Games, System (USB, boot, info)", "and Power. Shortcut: /\\" },
     },
     {
         { "Mainkan game ISO/CSO/ZSO dari memori internal",  "atau Memory Stick." },
         { "Jalankan homebrew, game PS1 dan PSN dari",       "PSP/GAME di penyimpanan mana pun." },
         { "Salin, pindah dan hapus file; backup atau hapus", "save data. Tanpa PC." },
         { "Nyalakan atau matikan plugin ARK. Berlaku",       "setelah PSP di-restart." },
-        { "USB, Info Sistem, Nerd Mode, Bahasa dan Daya",    "(muat ulang, restart, tidur, matikan). Pintasan: /\\" },
+        { "Tampilan & Suara, Game, Sistem (USB, boot, info)", "dan Daya. Pintasan: /\\" },
     },
 };
 

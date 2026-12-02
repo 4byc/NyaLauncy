@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.27"
+#define NYA_VERSION "v0.28"
 
 // Theme colors (0x00BBGGRR)
 #define COL_BG      0x00201018   // deep purple background

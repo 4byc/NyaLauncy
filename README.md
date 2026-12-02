@@ -4,7 +4,13 @@
 
 A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
 
-> Early stage (v0.26). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+> Early stage (v0.28). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+
+<p>
+  <img src="docs/screenshots/main-menu.png" alt="NyaLauncy main menu" width="480">
+  <img src="docs/screenshots/nerd-mode.png" alt="Nerd Mode with a big clock and a sleeping Nya" width="480">
+</p>
+<p><img src="docs/screenshots/xmb.png" alt="NyaLauncy's icon in the XMB"></p>
 
 ## Features
 
