@@ -5,9 +5,9 @@
 ## General
 
 **What is NyaLauncy?**
-A small text-style launcher for the PSP. It lists your games and homebrew with
-their real titles, and lets you turn plugins on and off, manage files and save
-data, and check battery and storage, all from one place.
+A small text-based launcher for the PSP. It lists your games and homebrew by
+their real titles. You can also turn plugins on and off, manage files and save
+data, and check the battery and free space.
 
 **Does it work on my PSP model?**
 It is made and tested on a PSP Go (N1000, firmware 6.61, ARK-5). It should also
@@ -20,7 +20,7 @@ Yes, ARK-4 or ARK-5. NyaLauncy does not install it for you.
 Yes. It is open source under GPL-3.0.
 
 **Does it include games?**
-No, and it never will. Only play backups of games you own.
+No. Play backups of games you own.
 
 ## Safety
 
