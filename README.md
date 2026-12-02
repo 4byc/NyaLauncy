@@ -69,10 +69,52 @@ Plugin changes take effect after you restart the PSP.
 
 ## Install on the PSP
 
-1. Install ARK CFW on your PSP.
-2. Copy `EBOOT.PBP` to `PSP/GAME/NyaLauncy/EBOOT.PBP` on the internal storage (PSP Go) or the Memory Stick.
-3. Put your games in `ISO/` on the same storage.
-4. Open it from **Game → System Storage** (or **Memory Stick**) **→ NyaLauncy**.
+No PC skills needed: you only copy files over USB.
+
+### What you need
+
+- A PSP (any model; tested on a PSP Go) running **ARK-4 or ARK-5** custom firmware.
+  NyaLauncy does not install custom firmware. If your PSP does not have ARK yet,
+  follow the [ARK-4 install guide](https://github.com/PSP-Archive/ARK-4/wiki) first.
+- A USB cable and a PC.
+
+### Steps
+
+1. Download `NyaLauncy-vX.YY.zip` from the [Releases page](../../releases/latest)
+   (under **Assets**) and unzip it.
+2. Connect the PSP to the PC and turn on **USB Connection** in the XMB
+   (Settings → USB Connection). The PSP shows up as a drive.
+   On a PSP Go, pick the **internal storage** (the bigger drive).
+3. Copy the `PSP` folder from the zip to the root of that drive. Windows asks to
+   merge it with the existing `PSP` folder: say **yes**. You should now have
+   `PSP/GAME/NyaLauncy/EBOOT.PBP`.
+4. Optional: put your game backups (`.iso` / `.cso`) in an `ISO` folder at the
+   root of the same drive. Only use games you own.
+5. Eject the drive in Windows, then leave USB mode on the PSP.
+6. On the PSP open **Game → System Storage** (or **Memory Stick**) **→ NyaLauncy**.
+
+### Optional: start NyaLauncy instead of the XMB
+
+In NyaLauncy open **Settings → Boot into NyaLauncy**. ARK will then start
+NyaLauncy every time the PSP turns on.
+
+- Hold **SELECT** while turning the PSP on to get the normal XMB once.
+- Turn it off in the same setting to go back to the XMB for good.
+
+### Update or remove
+
+- **Update:** copy the new `EBOOT.PBP` over the old one, then turn the PSP fully
+  off and on (hold the power switch for a few seconds).
+- **Remove:** turn off *Boot into NyaLauncy* first (if you used it), then delete
+  the `PSP/GAME/NyaLauncy` folder.
+
+### If something goes wrong
+
+- **Black screen or freeze at start:** turn the PSP off, then hold **START**
+  while turning it on. This starts with all plugins off.
+- **NyaLauncy itself acts up:** hold **R** while opening it from the XMB (safe start: skips auto-start and resets the screen state).
+- **Need ARK's own menu:** hold **R** while turning the PSP on for ARK Recovery.
+- NyaLauncy never touches the firmware (flash0), so it cannot brick the PSP.
 
 ## Build
 
