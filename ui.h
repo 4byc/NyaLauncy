@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.25"
+#define NYA_VERSION "v0.26"
 
 // Theme colors (0x00BBGGRR)
 #define COL_BG      0x00201018   // deep purple background
@@ -57,6 +57,7 @@ void ui_item_at(int x, int y, int width, int selected, const char *text);
 void ui_bar(int x, int y, const char *label, int pct, const char *suffix, int high_is_good);
 // Draws (or clears, for NOTE_NONE) the status message on UI_ROW_STATUS.
 void ui_note(UiNote note);
+void ui_note_silent(UiNote note);   // same, without the warning sound
 void ui_section(const char *name);
 void ui_marquee(int x, int y, int width, const char *text, int offset);
 void ui_color(u32 fg, u32 bg);

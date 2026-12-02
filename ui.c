@@ -15,6 +15,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "config.h"
+#include "sound.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -96,6 +97,7 @@ unsigned int ui_read_pressed(void) {
         if (!combo_done && ++combo_frames >= USB_HOLD_FRAMES) {
             combo_done = 1;
             usb_toggle();
+            sound_play(SND_OK);
             pressed = UI_REDRAW;
         } else {
             pressed = 0;
@@ -104,6 +106,11 @@ unsigned int ui_read_pressed(void) {
         if (combo_frames || combo_done) pressed &= ~USB_COMBO;
         combo_frames = combo_done = 0;
     }
+
+    // Confirm and back sounds for every screen. A sound from ui_note() or a
+    // cursor move later in the same frame replaces these.
+    if (pressed & PSP_CTRL_CROSS)       sound_play(SND_OK);
+    else if (pressed & PSP_CTRL_CIRCLE) sound_play(SND_BACK);
 
     // Nerd Mode opens when SELECT (alone) is held for about a second, or by
     // itself after the idle time chosen in Settings (idle_frames(), 0 = never).
@@ -139,6 +146,7 @@ int ui_list_input(UiList *l, unsigned int p, int count, int page) {
     if (p & PSP_CTRL_DOWN)  l->sel = (l->sel + 1) % count;
     if (page > 0 && (p & PSP_CTRL_LEFT))  l->sel = l->sel > page ? l->sel - page : 0;
     if (page > 0 && (p & PSP_CTRL_RIGHT)) l->sel = l->sel + page < count ? l->sel + page : count - 1;
+    if (l->sel != old) sound_play(SND_MOVE);
     return l->sel != old;
 }
 
@@ -210,8 +218,23 @@ void ui_header(const char *title) {
     normal();
 }
 
+// Buzz once when a warning or error first appears; redraws of the same note
+// stay quiet. ui_note_silent() is for status lines that stay on screen.
+static const char *last_alert = NULL;
+
+void ui_note_silent(UiNote note) {
+    last_alert = note.text;
+    ui_note(note);
+}
+
 void ui_note(UiNote note) {
     static const u32 colors[] = { COL_TEXT, COL_DIM, COL_GOOD, COL_WARN, COL_BAD };
+    if (note.kind == NOTE_WARN || note.kind == NOTE_ERROR) {
+        if (note.text != last_alert) sound_play(SND_ERROR);
+        last_alert = note.text;
+    } else {
+        last_alert = NULL;
+    }
     pspDebugScreenSetXY(1, UI_ROW_STATUS);
     ui_color(colors[note.kind >= 0 && note.kind <= NOTE_ERROR ? note.kind : 0], COL_BG);
     printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, note.kind == NOTE_NONE || !note.text ? "" : note.text);

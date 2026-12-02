@@ -1,10 +1,10 @@
 TARGET = nyalauncy
-OBJS = main.o home.o homebrew.o games.o files.o settings.o power.o bootmode.o plugins.o nerd.o sysinfo.o usb.o ui.o lang.o config.o config_core.o fsutil.o arkset.o isoinfo_core.o plugins_core.o sctrl_stub.o
+OBJS = main.o home.o homebrew.o games.o files.o settings.o power.o bootmode.o plugins.o nerd.o sysinfo.o usb.o ui.o sound.o lang.o config.o config_core.o fsutil.o arkset.o isoinfo_core.o plugins_core.o sctrl_stub.o
 
 # -MMD -MP: write .d files listing the headers each object uses, so editing
 # a header (e.g. NYA_VERSION in ui.h) rebuilds every file that includes it.
 CFLAGS = -O2 -G0 -Wall -MMD -MP
-LIBS = -lpsprtc -lpsppower -lpspusb -lpspusbstor -lpspkubridge -lpspctrl -lpspdisplay
+LIBS = -lpspaudio -lpsprtc -lpsppower -lpspusb -lpspusbstor -lpspkubridge -lpspctrl -lpspdisplay
 
 EXTRA_TARGETS = EBOOT.PBP
 

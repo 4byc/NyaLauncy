@@ -252,7 +252,7 @@ static void draw_tip(int i) {
 static void draw_safe_note(void);
 
 static void draw_clock_note(void) {
-    ui_note(NOTE(NOTE_WARN, L("Clock reset? Set it in XMB > Settings > Date & Time.",
+    ui_note_silent(NOTE(NOTE_WARN, L("Clock reset? Set it in XMB > Settings > Date & Time.",
                               "Jam ter-reset? Atur di XMB > Pengaturan > Tanggal & Waktu.")));
 }
 
@@ -265,7 +265,7 @@ static void draw_status(int safe_mode, int tip) {
 }
 
 static void draw_safe_note(void) {
-    ui_note(NOTE(NOTE_WARN, L("Safe mode: auto-start and Memory Stick reconnect were skipped.",
+    ui_note_silent(NOTE(NOTE_WARN, L("Safe mode: auto-start and Memory Stick reconnect were skipped.",
                               "Mode aman: auto-mulai dan sambung ulang Memory Stick dilewati.")));
 }
 

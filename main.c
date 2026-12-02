@@ -11,11 +11,12 @@
 #include <stdio.h>
 #include "app.h"
 #include "ui.h"
+#include "sound.h"
 #include "lang.h"
 #include "config.h"
 #include "fsutil.h"
 
-PSP_MODULE_INFO("NyaLauncy", 0, 1, 25);
+PSP_MODULE_INFO("NyaLauncy", 0, 1, 26);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf
@@ -144,6 +145,8 @@ int main(int argc, char *argv[]) {
         }
     }
 
+    sound_init();
+    sound_play(SND_MEOW);       // Nya says hi
     home_screen(safe);          // never returns
     return 0;
 }

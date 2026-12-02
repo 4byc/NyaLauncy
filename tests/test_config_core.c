@@ -11,7 +11,7 @@ static int fails = 0;
 #define CHECK(c) do { if (!(c)) { printf("FAIL %s:%d  %s\n", __FILE__, __LINE__, #c); fails++; } } while (0)
 
 static void reset(void) {
-    g_lang = LANG_EN; g_idle = IDLE_1MIN; g_autostart = 0;
+    g_lang = LANG_EN; g_idle = IDLE_1MIN; g_autostart = 0; g_sound = 1;
     g_recent_count = g_fav_count = g_stats_count = 0;
 }
 
@@ -22,9 +22,9 @@ int main(void) {
 
     // Normal file, CRLF line endings
     reset();
-    strcpy(text, "lang=id\r\nidle=3\r\nautostart=1\r\nrecent=ef0:/ISO/A.iso\r\nrecent=ef0:/ISO/B.iso\r\n");
+    strcpy(text, "lang=id\r\nidle=3\r\nautostart=1\r\nsound=0\r\nrecent=ef0:/ISO/A.iso\r\nrecent=ef0:/ISO/B.iso\r\n");
     cfg_parse(text);
-    CHECK(g_lang == LANG_ID && g_idle == IDLE_5MIN && g_autostart == 1);
+    CHECK(g_lang == LANG_ID && g_idle == IDLE_5MIN && g_autostart == 1 && g_sound == 0);
     CHECK(g_recent_count == 2 && !strcmp(g_recent[0], "ef0:/ISO/A.iso"));
 
     // Round trip: format then parse gives the same settings
@@ -32,14 +32,14 @@ int main(void) {
     CHECK(len > 0);
     reset();
     cfg_parse(out);
-    CHECK(g_lang == LANG_ID && g_idle == IDLE_5MIN && g_autostart == 1 && g_recent_count == 2);
+    CHECK(g_lang == LANG_ID && g_idle == IDLE_5MIN && g_autostart == 1 && g_sound == 0 && g_recent_count == 2);
     CHECK(!strcmp(g_recent[1], "ef0:/ISO/B.iso"));
 
     // Damaged or unknown content is ignored, defaults stay
     reset();
     strcpy(text, "garbage\nidle=99\nlang=xx\nunknown=1\n=\nrecent=\n");
     cfg_parse(text);
-    CHECK(g_lang == LANG_EN && g_idle == IDLE_1MIN && g_autostart == 0 && g_recent_count == 0);
+    CHECK(g_lang == LANG_EN && g_idle == IDLE_1MIN && g_autostart == 0 && g_sound == 1 && g_recent_count == 0);
 
     // Empty file
     reset();

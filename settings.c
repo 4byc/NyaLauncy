@@ -9,17 +9,18 @@
 #include "ui.h"
 #include "lang.h"
 #include "config.h"
+#include "sound.h"
 
 #define printf pspDebugScreenPrintf
 
-#define SETTINGS_COUNT 10
-enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_LANG, SET_POWER, SET_BACK };
+#define SETTINGS_COUNT 11
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_BACK };
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Language", "Power", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Bahasa", "Daya", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -30,6 +31,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "In ARK's SETTINGS.TXT. Lower saves battery. Restart to apply.",
         "When NyaLauncy opens, start the last played game after 3 seconds.",
         "Boot straight into NyaLauncy. Hold SELECT at power-on for the XMB.",
+        "Menu sounds and Nya's meow. Volume follows the PSP's buttons.",
         "Switch between English and Bahasa Indonesia.",
         "Reload NyaLauncy, ARK launcher, XMB, restart, sleep or shut down.",
         "Back to the main menu.",
@@ -42,6 +44,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Disimpan di SETTINGS.TXT ARK. Lebih rendah = hemat baterai.",
         "Saat NyaLauncy dibuka, mulai game terakhir setelah 3 detik.",
         "PSP langsung masuk NyaLauncy. Tahan SELECT saat menyalakan: XMB.",
+        "Suara menu dan meong Nya. Volume ikut tombol volume PSP.",
         "Ganti antara English dan Bahasa Indonesia.",
         "Muat ulang, launcher ARK, XMB, restart, tidur atau matikan.",
         "Kembali ke menu utama.",
@@ -121,6 +124,11 @@ void settings_screen(void) {
             case SET_POWER: power_screen(); break;
             case SET_IDLE:  g_idle = (g_idle + 1) % IDLE_COUNT; note = save_setting(); break;
             case SET_AUTO:  g_autostart = !g_autostart; note = save_setting(); break;
+            case SET_SOUND:
+                g_sound = !g_sound;
+                note = save_setting();
+                if (g_sound) sound_play(SND_MEOW);
+                break;
             case SET_LANG:  // the note comes out in the new language
                 g_lang = g_lang == LANG_ID ? LANG_EN : LANG_ID; note = save_setting(); break;
             case SET_CLOCK: note = change_clock(&clock); break;
@@ -140,6 +148,7 @@ void settings_screen(void) {
                 case SET_IDLE:  ui_item(s, "%s: %s", name, idle_name(g_idle)); break;
                 case SET_AUTO:  ui_item(s, "%s: %s", name, g_autostart ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_CLOCK: clock_label(clock, label, sizeof(label)); ui_item(s, "%s: %s", name, label); break;
+                case SET_SOUND: ui_item(s, "%s: %s", name, g_sound ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_BOOT:  ui_item(s, "%s: %s", name, bootmode_is_on() ? L("On", "Nyala") : L("Off", "Mati")); break;
                 default:        ui_item(s, "%s", name);
                 }

@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include "ui.h"
 #include "lang.h"
+#include "sound.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -217,7 +218,7 @@ void nerd_mode_screen(void) {
         if (now & ~prev) {                      // a new press
             taps++;
             tap_timer = 90;
-            if (taps >= 3) break;
+            if (taps >= 3) { sound_play(SND_MEOW); break; }
             draw_unlock(taps);
         }
         prev = now;
