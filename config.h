@@ -21,6 +21,7 @@ enum { IDLE_OFF, IDLE_30S, IDLE_1MIN, IDLE_5MIN, IDLE_COUNT };
 extern int  g_idle;                              // IDLE_* option
 extern int  g_autostart;                         // 1 = start the last game when NyaLauncy opens
 extern int  g_sound;                             // 1 = menu sound effects on
+extern int  g_dev;                               // 1 = Developer Mode (shows Reload NyaLauncy)
 extern char g_recent[RECENT_MAX][CFG_PATH_LEN];  // most recent first
 extern int  g_recent_count;
 extern char g_fav[FAV_MAX][CFG_PATH_LEN];        // pinned games

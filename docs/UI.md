@@ -25,7 +25,7 @@ Never write a hex color outside `ui.h`.
 
 | Token | Row | Holds |
 |---|---|---|
-| (header) | 0-3 | Cat, title, version, clock, battery, `USB ON`, divider |
+| (header) | 0-3 | Cat, title, version, clock, battery, `USB ON` or `USB mm:ss`, `DEV`, divider |
 | `UI_ROW_CONTENT` | 5 | First row of a screen's content |
 | `UI_LIST_ROWS` | 22 | List height from row 5 (rows 5-26) |
 | `UI_ROW_DETAIL` | 28-29 | Details of the selected item (path, ID) |

@@ -49,7 +49,7 @@ Power menu (**START**) → Exit / Restart to XMB. If you use *Boot into
 NyaLauncy*, hold **SELECT** while turning the PSP on, or turn that setting off.
 
 **How do I copy files from my PC?**
-Hold **L+R** for about a second on any screen to turn USB mode on or off. A quick press does nothing, so plugin combos with L+R do not switch USB on by accident.
+Hold **L+R** for about a second on any screen to turn USB mode on or off. A quick press does nothing, so plugin combos with L+R do not switch USB on by accident. On the USB Connection screen, Nya shows the state; the header shows how long the PC has been linked on every screen.
 
 **The Memory Stick does not show up on my PSP Go.**
 NyaLauncy restarts itself once to reach the real Memory Stick. If it still does
@@ -89,3 +89,12 @@ Yes: **Settings → Display & Sound → Language** switches between English and 
 Open an issue on the [GitHub page](https://github.com/4byc/NyaLauncy/issues).
 Write your PSP model, firmware and ARK version, and what you did before it
 happened.
+
+**USB says "Failed to enable USB" (USB ERROR).**
+Another plugin is probably using USB, most often RemoteJoyLite (screen
+mirroring). Turn it off in NyaLauncy → Plugins, restart the PSP, and try again.
+Turn it back on only when you want to mirror the screen.
+
+**Where did "Reload NyaLauncy" go?**
+It is for testing new builds, so it now shows only in Developer Mode:
+Settings → System → Developer Mode.

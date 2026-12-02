@@ -56,7 +56,14 @@ static void draw_status(void) {
 static void draw_usb_tag(void) {
     pspDebugScreenSetXY(COLS - 16, 1);
     if (usb_last_error() < 0) { ui_color(COL_BG, COL_BAD);  printf(" USB ERROR "); }
-    else if (usb_is_on())     { ui_color(COL_BG, COL_GOOD); printf("  USB ON   "); }
+    else if (usb_is_on()) {
+        // Linked to the PC: show for how long, so it is visible on every screen.
+        int s = usb_linked_seconds();
+        ui_color(COL_BG, COL_GOOD);
+        if (s < 0)          printf("  USB ON   ");
+        else if (s < 6000)  printf(" USB %02d:%02d ", s / 60, s % 60);
+        else                printf(" USB %02dh%02d ", s / 3600 % 100, s / 60 % 60);
+    }
     else                      { ui_color(COL_BG, COL_BG);   printf("           "); }
 }
 
@@ -67,7 +74,10 @@ static void tick(void) {
     int blink = frame % 240;                     // blink every ~4 s
     if (blink == 0)  draw_eyes(1);
     if (blink == 8)  draw_eyes(0);
-    if (frame % 60 == 0) draw_status();          // clock and battery every ~1 s
+    if (frame % 60 == 0) {                       // clock, battery, USB timer every ~1 s
+        draw_status();
+        if (usb_is_on()) draw_usb_tag();
+    }
     pspDebugScreenSetXY(x, y);
     normal();
 }
@@ -213,6 +223,10 @@ void ui_header(const char *title) {
 
     draw_status();
     draw_usb_tag();
+    if (g_dev) {                                 // Developer Mode reminder
+        pspDebugScreenSetXY(COLS - 16, 2);
+        ui_color(COL_BG, COL_WARN); printf("    DEV    ");
+    }
 
     pspDebugScreenSetXY(0, UI_ROW_CONTENT);
     normal();

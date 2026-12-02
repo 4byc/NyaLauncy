@@ -52,7 +52,12 @@ int usb_enable(void) {
     sceUsbStart(PSP_USBSTOR_EF_DRIVERNAME, 0, 0);
     r = sceUsbActivate(USB_PID);
     usb_on = 1;
-    last_err = r < 0 ? r : 0;
+    if (r < 0) {            // e.g. another plugin owns USB: undo, keep the code
+        usb_disable();
+        last_err = r;
+        return r;
+    }
+    last_err = 0;
     return r;
 }
 
@@ -73,12 +78,22 @@ int usb_toggle(void) {
 
 // Called by ui_read_pressed() every frame so the screen updates when the
 // cable or PC link state changes while USB is on.
+// It also remembers when the PC link came up, so the timer keeps counting
+// while you move between screens.
 static int last_state = -1;
+static unsigned long long linked_since = 0;     // 0 = not linked
 int usb_state_changed(void) {
     int state = usb_on ? sceUsbGetState() : 0;
     if (state == last_state) return 0;
+    if (!(state & PSP_USB_CONNECTION_ESTABLISHED)) linked_since = 0;
+    else if (!linked_since) linked_since = sceKernelGetSystemTimeWide();
     last_state = state;
     return 1;
+}
+
+int usb_linked_seconds(void) {
+    if (!linked_since) return -1;
+    return (int)((sceKernelGetSystemTimeWide() - linked_since) / 1000000);
 }
 
 // Nya at the bottom of the screen shows the USB state at a glance:
@@ -97,7 +112,7 @@ static void art_line(int y, int pos, const char *s, int col) {
     printf("%*s%-*s", 6 + pos, "", LANE + 14 - pos, s);
 }
 
-static void draw_art(int mode, int tick, unsigned long long linked_since) {
+static void draw_art(int mode, int tick) {
     int pos = 0, box = 0;
     const char *face;
     if (mode == ART_LINK) {
@@ -123,7 +138,7 @@ static void draw_art(int mode, int tick, unsigned long long linked_since) {
     pspDebugScreenSetXY(ART_X, ART_Y + 3);
     ui_color(COL_DIM, COL_BG);
     if (mode == ART_LINK) {
-        unsigned int s = (unsigned int)((sceKernelGetSystemTimeWide() - linked_since) / 1000000);
+        int ls = usb_linked_seconds(); unsigned int s = ls < 0 ? 0 : (unsigned int)ls;
         printf(L("Linked to the PC for %02u:%02u:%02u. Nya is on delivery duty.   ",
                  "Terhubung ke PC %02u:%02u:%02u. Nya siap angkut file.          "),
                s / 3600, s / 60 % 60, s % 60);
@@ -137,7 +152,6 @@ static void draw_art(int mode, int tick, unsigned long long linked_since) {
 
 void usb_screen(void) {
     int dirty = 1, frames = 0, tick = 0, mode = -1;
-    unsigned long long linked_since = 0;
 
     while (1) {
         unsigned int p = ui_read_pressed();
@@ -149,7 +163,6 @@ void usb_screen(void) {
         int now = !usb_on ? ART_OFF
                 : (state & PSP_USB_CONNECTION_ESTABLISHED) ? ART_LINK : ART_WAIT;
         if (now != mode) {
-            if (now == ART_LINK) linked_since = sceKernelGetSystemTimeWide();
             mode = now; tick = 0; dirty = 1;
         }
 
@@ -157,12 +170,6 @@ void usb_screen(void) {
             dirty = 0;
             frames = 0;
             ui_header(L("USB Connection", "Koneksi USB"));
-            static char err[64];
-            if (last_err < 0) {
-                snprintf(err, sizeof(err), L("Failed to enable USB (code 0x%08X).",
-                                             "Gagal menyalakan USB (kode 0x%08X)."), last_err);
-                ui_note(NOTE(NOTE_ERROR, err));
-            }
             ui_color(COL_TEXT, COL_BG); printf(L("USB status : ", "Status USB : "));
             ui_color(usb_on ? COL_GOOD : COL_DIM, COL_BG);
             printf("%s\n", usb_on ? L("ON", "NYALA") : L("off", "mati"));
@@ -189,13 +196,22 @@ void usb_screen(void) {
                      "USB tetap menyala selama kamu di launcher, dan\n"
                      "dimatikan saat menjalankan homebrew atau keluar.\n"));
             ui_color(COL_TEXT, COL_BG);
+            // The note goes last: ui_note() moves the cursor to the status
+            // row near the bottom, and text printed after it would scroll
+            // the whole screen.
+            static char err[64];
+            if (last_err < 0) {
+                snprintf(err, sizeof(err), L("Failed to enable USB (code 0x%08X).",
+                                             "Gagal menyalakan USB (kode 0x%08X)."), last_err);
+                ui_note(NOTE(NOTE_ERROR, err));
+            }
             ui_footer(L("X %s   O back   L+R USB", "X %s   O kembali   L+R USB"),
                       usb_on ? L("turn USB off", "matikan USB") : L("turn USB on", "nyalakan USB"));
-            draw_art(mode, tick, linked_since);
+            draw_art(mode, tick);
         }
         if (++frames >= 6) {                // 10 steps a second
             frames = 0;
-            draw_art(mode, ++tick, linked_since);
+            draw_art(mode, ++tick);
         }
         sceDisplayWaitVblankStart();
     }

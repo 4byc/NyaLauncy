@@ -50,7 +50,7 @@ Menu Power (**START**) → Keluar / Restart ke XMB. Kalau kamu pakai *Boot ke
 NyaLauncy*, tahan **SELECT** waktu menyalakan PSP, atau matikan setting itu.
 
 **Cara copy file dari PC?**
-Tahan **L+R** sekitar satu detik di layar mana saja untuk menyalakan atau mematikan mode USB. Tekan sebentar tidak berefek apa-apa, jadi kombinasi tombol plugin yang pakai L+R tidak ikut menyalakan USB.
+Tahan **L+R** sekitar satu detik di layar mana saja untuk menyalakan atau mematikan mode USB. Tekan sebentar tidak berefek apa-apa, jadi kombinasi tombol plugin yang pakai L+R tidak ikut menyalakan USB. Layar Koneksi USB menampilkan status lewat animasi Nya, dan header menampilkan sudah berapa lama PSP terhubung ke PC di semua layar.
 
 **Memory Stick tidak terbaca di PSP Go.**
 NyaLauncy me-restart dirinya sekali supaya bisa membaca Memory Stick yang asli.
@@ -92,3 +92,12 @@ Bisa, lewat **Pengaturan → Tampilan & Suara → Bahasa**. Pilihannya English d
 Buka issue di [halaman GitHub](https://github.com/4byc/NyaLauncy/issues).
 Tulis model PSP, versi firmware dan ARK, dan apa yang kamu lakukan sebelum
 masalahnya muncul. Boleh pakai Bahasa Indonesia.
+
+**USB muncul "Gagal menyalakan USB" (USB ERROR).**
+Biasanya ada plugin lain yang sedang memakai USB, paling sering RemoteJoyLite
+(mirroring layar). Matikan di NyaLauncy → Plugins, restart PSP, lalu coba lagi.
+Nyalakan lagi hanya kalau mau mirroring.
+
+**"Muat ulang NyaLauncy" ke mana?**
+Opsi itu untuk tes build baru, jadi sekarang cuma muncul di Mode Developer:
+Pengaturan → Sistem → Mode Developer.

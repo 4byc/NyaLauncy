@@ -53,7 +53,8 @@ animated mascot with opinions.
 - **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars, a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
 - **Nerd Mode.** A calm screen with a big ASCII clock, the date, battery and USB state, and Nya dozing over a book. Hold **SELECT** for a second on any screen, pick it in Settings, or let it start by itself after a chosen idle time. Tap any button **3 times** quickly to leave, so a stray touch does not close it.
 - **System Info.** Live model, firmware, CPU and bus/GPU clocks, free RAM, storage, and battery charge, time left, voltage and temperature. The PSP has no CPU/GPU load counter, so clock speeds are shown instead.
-- **Power.** Reload NyaLauncy (handy right after copying a new version over USB), open ARK's own launcher (`VBOOT.PBP`, which has its file browser, FTP and Recovery), exit to the XMB, restart the PSP, sleep or shut down. Restart, sleep and shut down ask for a second X press.
+- **Power.** Open ARK's own launcher (`VBOOT.PBP`, which has its file browser, FTP and Recovery), exit to the XMB, restart the PSP, sleep or shut down. Restart, sleep and shut down ask for a second X press. **Reload NyaLauncy** (restart the launcher after copying a new build) is listed only in Developer Mode.
+- **Developer Mode.** Settings → System → Developer Mode. Off by default. When on, the header shows a yellow `DEV` tag and Power lists **Reload NyaLauncy**, for testing new builds without restarting the PSP.
 - **Game CPU speed.** ARK default, 222, 266, 300 or 333 MHz, saved to the `cpuclock` line of ARK's `SETTINGS.TXT` (backed up to `SETTINGS.BAK` first).
 - **Boot into NyaLauncy.** Like ARK's own launcher: the PSP turns on straight into NyaLauncy. NyaLauncy is installed as ARK's `VBOOT.PBP` (ARK's menu is kept as `VBOOT_ARKMENU.PBP`) and the `launcher` line of `SETTINGS.TXT` is turned on. *Restart to XMB* in Power gives one boot into the XMB, and an updated `PSP/GAME/NyaLauncy` copy is installed automatically.
 - **Auto-start last game.** When enabled, NyaLauncy starts the last played game after a 3-second countdown; any button cancels.
@@ -85,8 +86,9 @@ Main menu            Settings (△)
                          Boot into NyaLauncy
                          USB Connection   (hold L+R)
                          System Info
+                         Developer Mode   (shows Reload in Power)
                        Power              (START)
-                         Reload NyaLauncy / Open ARK launcher / Exit to XMB /
+                         Open ARK launcher / Exit to XMB /
                          Restart / Sleep / Shut down
 ```
 
@@ -95,7 +97,7 @@ Main menu            Settings (△)
 | Screen | Button | Action |
 |---|---|---|
 | Everywhere | Up / Down | Move the cursor |
-| Everywhere | hold L + R (1 s) | Toggle USB connection (`USB ON` shows in the header). A quick press does nothing, so plugin combos like L+R+START do not switch USB on |
+| Everywhere | hold L + R (1 s) | Toggle USB connection. The header shows `USB ON`, then `USB mm:ss` (time linked to the PC) on every screen. A quick press does nothing, so plugin combos like L+R+START do not switch USB on |
 | Everywhere | hold SELECT | Nerd Mode |
 | Main menu | X | Open the selected item |
 | Main menu | △ / START | Shortcut to Settings / Power |

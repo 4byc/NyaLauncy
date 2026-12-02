@@ -49,7 +49,7 @@ static const char *tips[LANG_COUNT][TIP_COUNT] = {
         "Eject the drive on your PC before turning USB off.",
         "Saving plugins is blocked while USB is on.",
         "The cat blinks every few seconds. Say hi!",
-        "Updated NyaLauncy? Press START, then Reload.",
+        "Testing builds? Developer Mode is in Settings > System.",
         "Hold SELECT for a second to enter Nerd Mode.",
         "Idle for a minute? Nya takes a nap. Tap 3x to wake.",
         "/\\ opens Settings straight from the main menu.",
@@ -61,7 +61,7 @@ static const char *tips[LANG_COUNT][TIP_COUNT] = {
         "Eject drive di PC sebelum mematikan USB.",
         "Menyimpan plugin diblokir selama USB menyala.",
         "Kucingnya berkedip tiap beberapa detik. Sapa dia!",
-        "Habis update NyaLauncy? Tekan START, lalu Muat ulang.",
+        "Tes build baru? Mode Developer ada di Pengaturan > Sistem.",
         "Tahan SELECT sedetik untuk masuk Nerd Mode.",
         "Diam semenit? Nya tidur. Tekan 3x untuk membangunkan.",
         "/\\ langsung membuka Pengaturan dari menu utama.",
@@ -163,7 +163,7 @@ static const char *nya_quotes[LANG_COUNT][QUOTE_COUNT] = {
         "333 MHz? Respectable.",
         "Nya~ (nerdily)",
         "That ISO? Good taste.",
-        "Power > Reload. Trust me.",
+        "Restart fixes it. Trust me.",
     },
     {
         "Ehm, sebenarnya...",
@@ -174,7 +174,7 @@ static const char *nya_quotes[LANG_COUNT][QUOTE_COUNT] = {
         "333 MHz? Lumayan juga.",
         "Nya~ (secara nerd)",
         "ISO itu? Seleramu bagus.",
-        "Daya > Muat ulang. Percaya deh.",
+        "Restart aja. Percaya deh.",
     },
 };
 

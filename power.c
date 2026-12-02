@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include "app.h"
 #include "ui.h"
+#include "config.h"
 #include "lang.h"
 #include "sctrl.h"
 #include "fsutil.h"
@@ -140,13 +141,17 @@ static void run(int item) {
 void power_screen(void) {
     UiList list = { 0, 0 };
     int dirty = 1, armed = -1;      // armed = item waiting for confirmation
+    // Reload NyaLauncy is only for testing new builds, so it is listed only
+    // in Developer Mode. `first` is the first item shown.
+    const int first = g_dev ? PW_RELOAD : PW_ARK;
+    const int shown = POWER_COUNT - first;
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) dirty = 1;
         if (p & PSP_CTRL_CIRCLE) return;
-        if (ui_list_input(&list, p, POWER_COUNT, 0)) { armed = -1; dirty = 1; }
+        if (ui_list_input(&list, p, shown, 0)) { armed = -1; dirty = 1; }
         if (p & PSP_CTRL_CROSS) {
-            int sel = list.sel;
+            int sel = first + list.sel;
             if (sel == PW_BACK) return;
             int needs_confirm = sel >= PW_RESTART || (sel == PW_XMB && bootmode_is_on());
             if (needs_confirm && armed != sel) {
@@ -161,11 +166,12 @@ void power_screen(void) {
         if (dirty) {
             dirty = 0;
             ui_header(L("Power", "Daya"));
-            for (int i = 0; i < POWER_COUNT; i++)
-                ui_item(i == list.sel, "%s", item_name(i));
+            int cur = first + list.sel;
+            for (int i = first; i < POWER_COUNT; i++)
+                ui_item(i == cur, "%s", item_name(i));
             printf("\n");
             ui_color(COL_DIM, COL_BG);
-            printf(" %s\n", list.sel == PW_XMB ? xmb_desc() : power_desc[g_lang][list.sel]);
+            printf(" %s\n", cur == PW_XMB ? xmb_desc() : power_desc[g_lang][cur]);
             ui_color(COL_TEXT, COL_BG);
             static char confirm[80];
             if (armed >= 0) {

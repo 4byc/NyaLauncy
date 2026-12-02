@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.30"
+#define NYA_VERSION "v0.31"
 
 // Theme colors (0x00BBGGRR)
 #define COL_BG      0x00201018   // deep purple background
@@ -102,5 +102,6 @@ int  usb_is_on(void);
 int  usb_toggle(void);      // returns <0 on error
 int  usb_last_error(void);
 int  usb_state_changed(void);
+int  usb_linked_seconds(void);   // -1 when the PC link is down
 
 #endif
