@@ -84,9 +84,23 @@ unsigned int ui_read_pressed(void) {
     unsigned int pressed = pad.Buttons & ~prev_buttons;
     prev_buttons = pad.Buttons;
 
-    if ((pad.Buttons & USB_COMBO) == USB_COMBO && (pressed & USB_COMBO)) {
-        usb_toggle();
-        pressed = (pressed & ~USB_COMBO) | UI_REDRAW;
+    // L+R toggles USB when it is released, and only if no other button was
+    // pressed while L+R were held. Plugin combos such as L+R+START (PRXshot's
+    // screenshot key) then do not switch USB on. While L+R are held, other
+    // presses are swallowed too, so START does not also open the Power menu.
+    static int combo_held = 0, combo_spoiled = 0;
+    if ((pad.Buttons & USB_COMBO) == USB_COMBO) {
+        if (!combo_held) { combo_held = 1; combo_spoiled = 0; }
+        if (pad.Buttons & 0xFFFF & ~USB_COMBO) combo_spoiled = 1;
+        pressed = 0;
+    } else if (combo_held) {
+        combo_held = 0;
+        if (!combo_spoiled) {
+            usb_toggle();
+            pressed = UI_REDRAW;
+        } else {
+            pressed &= ~USB_COMBO;
+        }
     }
 
     // Nerd Mode opens when SELECT (alone) is held for about a second, or by

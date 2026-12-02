@@ -4,7 +4,7 @@
 
 A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
 
-> Early stage (v0.23). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+> Early stage (v0.24). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
 
 ## Features
 
@@ -52,7 +52,7 @@ Main menu            Settings (△)
 | Screen | Button | Action |
 |---|---|---|
 | Everywhere | Up / Down | Move the cursor |
-| Everywhere | L + R | Toggle USB connection (`USB ON` shows in the header) |
+| Everywhere | L + R, then release | Toggle USB connection (`USB ON` shows in the header). Ignored if another button is pressed with it, so plugin combos like L+R+START do not switch USB on |
 | Everywhere | hold SELECT | Nerd Mode |
 | Main menu | X | Open the selected item |
 | Main menu | △ / START | Shortcut to Settings / Power |
