@@ -1,0 +1,291 @@
+// NyaLauncy UI: theme colors, ASCII header, footer bar, list items and a
+// light animation (blinking cat, live clock and battery).
+//
+// The debug screen draws straight to the framebuffer, so animation only
+// repaints a few small fixed areas instead of the whole screen (no flicker).
+#include <pspkernel.h>
+#include <pspdebug.h>
+#include <pspctrl.h>
+#include <pspdisplay.h>
+#include <psppower.h>
+#include <psprtc.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <string.h>
+#include "ui.h"
+#include "lang.h"
+#include "config.h"
+
+#define printf pspDebugScreenPrintf
+
+#define COLS UI_COLS        // characters per row on the debug screen
+
+static const char *current_title = "";
+
+// ---------- colors ----------
+void ui_color(u32 fg, u32 bg) {
+    pspDebugScreenSetTextColor(fg);
+    pspDebugScreenSetBackColor(bg);
+}
+static void normal(void) { ui_color(COL_TEXT, COL_BG); }
+
+// ---------- animated parts ----------
+static int frame = 0;
+
+static void draw_eyes(int closed) {
+    pspDebugScreenSetXY(2, 1);
+    ui_color(COL_ACCENT, COL_BG);
+    printf(closed ? "-.-" : "o.o");
+}
+
+static void draw_status(void) {
+    ScePspDateTime t;
+    sceRtcGetCurrentClockLocalTime(&t);
+    int bat = scePowerIsBatteryExist() ? scePowerGetBatteryLifePercent() : -1;
+    int charging = scePowerIsBatteryCharging();
+
+    pspDebugScreenSetXY(COLS - 16, 0);
+    ui_color(COL_DIM, COL_BG);
+    printf("%02d:%02d ", t.hour, t.minute);
+    if (bat < 0) { printf("  AC   "); return; }
+    ui_color(bat <= 15 ? COL_BAD : bat <= 35 ? COL_WARN : COL_GOOD, COL_BG);
+    printf("%s%3d%%  ", charging ? "+" : " ", bat);
+}
+
+static void draw_usb_tag(void) {
+    pspDebugScreenSetXY(COLS - 16, 1);
+    if (usb_last_error() < 0) { ui_color(COL_BG, COL_BAD);  printf(" USB ERROR "); }
+    else if (usb_is_on())     { ui_color(COL_BG, COL_GOOD); printf("  USB ON   "); }
+    else                      { ui_color(COL_BG, COL_BG);   printf("           "); }
+}
+
+// Called every frame from ui_read_pressed(). Repaints only small areas.
+static void tick(void) {
+    frame++;
+    int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
+    int blink = frame % 240;                     // blink every ~4 s
+    if (blink == 0)  draw_eyes(1);
+    if (blink == 8)  draw_eyes(0);
+    if (frame % 60 == 0) draw_status();          // clock and battery every ~1 s
+    pspDebugScreenSetXY(x, y);
+    normal();
+}
+
+// ---------- input ----------
+#define USB_COMBO (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)
+static unsigned int prev_buttons = 0;
+
+// Returns the buttons pressed since the last call. Also handles the global
+// L+R USB toggle, runs the animation, and reports UI_REDRAW when the screen
+// must be redrawn.
+unsigned int ui_read_pressed(void) {
+    SceCtrlData pad;
+    sceCtrlReadBufferPositive(&pad, 1);
+    unsigned int pressed = pad.Buttons & ~prev_buttons;
+    prev_buttons = pad.Buttons;
+
+    if ((pad.Buttons & USB_COMBO) == USB_COMBO && (pressed & USB_COMBO)) {
+        usb_toggle();
+        pressed = (pressed & ~USB_COMBO) | UI_REDRAW;
+    }
+
+    // Nerd Mode opens when SELECT (alone) is held for about a second, or by
+    // itself after the idle time chosen in Settings (idle_frames(), 0 = never).
+    static int select_frames = 0, idle_count = 0;
+    static int in_nerd = 0;
+    int open_nerd = 0;
+    if ((pad.Buttons & 0xFFFF) == PSP_CTRL_SELECT) {
+        if (++select_frames >= 60) open_nerd = 1;
+    } else {
+        select_frames = 0;
+    }
+    int idle_limit = idle_frames();
+    if ((pad.Buttons & 0xFFFF) || idle_limit == 0) idle_count = 0;
+    else if (++idle_count >= idle_limit) open_nerd = 1;
+
+    if (open_nerd && !in_nerd) {
+        select_frames = idle_count = 0;
+        in_nerd = 1;
+        nerd_mode_screen();
+        in_nerd = 0;
+        prev_buttons = 0;
+        return UI_REDRAW;
+    }
+    if (usb_state_changed()) pressed |= UI_REDRAW;
+    tick();
+    return pressed;
+}
+
+int ui_list_input(UiList *l, unsigned int p, int count, int page) {
+    if (count <= 0) { l->sel = l->top = 0; return 0; }
+    int old = l->sel;
+    if (p & PSP_CTRL_UP)    l->sel = (l->sel + count - 1) % count;
+    if (p & PSP_CTRL_DOWN)  l->sel = (l->sel + 1) % count;
+    if (page > 0 && (p & PSP_CTRL_LEFT))  l->sel = l->sel > page ? l->sel - page : 0;
+    if (page > 0 && (p & PSP_CTRL_RIGHT)) l->sel = l->sel + page < count ? l->sel + page : count - 1;
+    return l->sel != old;
+}
+
+void ui_list_scroll(UiList *l, int count, int rows) {
+    if (l->sel >= count) l->sel = count > 0 ? count - 1 : 0;
+    if (l->sel < 0) l->sel = 0;
+    if (l->sel < l->top) l->top = l->sel;
+    if (l->sel >= l->top + rows) l->top = l->sel - rows + 1;
+    if (l->top < 0) l->top = 0;
+}
+
+int ui_today(void) {
+    ScePspDateTime t;
+    if (sceRtcGetCurrentClockLocalTime(&t) < 0) return 0;
+    return t.year * 10000 + t.month * 100 + t.day;
+}
+
+int ui_clock_ok(void) {
+    return clock_plausible(ui_today(), g_last_seen);
+}
+
+void ui_wait_button(void) {
+    ui_footer(L("Press any button...", "Tekan tombol apa saja..."));
+    ui_read_pressed();
+    while (!(ui_read_pressed() & ~UI_REDRAW)) sceDisplayWaitVblankStart();
+}
+
+// ---------- layout ----------
+void ui_init(void) {
+    pspDebugScreenInit();
+    // By default the debug screen wipes a whole row whenever the cursor moves
+    // to it (newline or wrapping past the last column), which erased parts of
+    // the header and the mascot. All drawing here is positioned explicitly.
+    pspDebugScreenClearLineDisable();
+    normal();
+    pspDebugScreenClear();
+}
+
+//   /\_/\   N y a L a u n c y                          12:41  87%
+//  ( o.o )  Compact Launcher for PSP Go     v0.7       USB ON
+//   > ^ <   >> Title
+//  ------------------------------------------------------------------
+void ui_header(const char *title) {
+    current_title = title;
+    normal();
+    pspDebugScreenClear();
+
+    pspDebugScreenSetXY(0, 0);
+    ui_color(COL_ACCENT, COL_BG); printf(" /\\_/\\   ");
+    ui_color(COL_TITLE, COL_BG);  printf("N y a L a u n c y");
+
+    pspDebugScreenSetXY(0, 1);
+    ui_color(COL_ACCENT, COL_BG); printf("( o.o )  ");
+    ui_color(COL_DIM, COL_BG);    printf("Compact Launcher for PSP Go   ");
+    ui_color(COL_ACCENT2, COL_BG); printf(NYA_VERSION);
+
+    pspDebugScreenSetXY(0, 2);
+    ui_color(COL_ACCENT, COL_BG); printf(" > ^ <   ");
+    if (title && title[0]) { ui_color(COL_ACCENT2, COL_BG); printf(">> %s", title); }
+
+    pspDebugScreenSetXY(0, 3);
+    ui_color(COL_LINE, COL_BG);
+    for (int i = 0; i < COLS - 1; i++) printf("-");
+
+    draw_status();
+    draw_usb_tag();
+
+    pspDebugScreenSetXY(0, UI_ROW_CONTENT);
+    normal();
+}
+
+void ui_note(UiNote note) {
+    static const u32 colors[] = { COL_TEXT, COL_DIM, COL_GOOD, COL_WARN, COL_BAD };
+    pspDebugScreenSetXY(1, UI_ROW_STATUS);
+    ui_color(colors[note.kind >= 0 && note.kind <= NOTE_ERROR ? note.kind : 0], COL_BG);
+    printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, note.kind == NOTE_NONE || !note.text ? "" : note.text);
+    normal();
+}
+
+void ui_footer(const char *fmt, ...) {
+    char buf[COLS + 1];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+
+    pspDebugScreenSetXY(0, UI_ROW_FOOTER - 1);
+    ui_color(COL_LINE, COL_BG);
+    for (int i = 0; i < COLS - 1; i++) printf("-");
+    pspDebugScreenSetXY(0, UI_ROW_FOOTER);
+    ui_color(COL_DIM, COL_BG);
+    // Stop one column short of the edge so the cursor never wraps to row 0
+    printf(" %-*.*s", COLS - 2, COLS - 2, buf);
+    normal();
+}
+
+// Draws one list row of `width` columns (including the 3-column cursor).
+static void item_row(int selected, int width, const char *buf) {
+    int w = width - 3;
+    if (selected) {
+        ui_color(COL_ACCENT, COL_SEL); printf(" > ");
+        ui_color(COL_TEXT, COL_SEL);   printf("%-*.*s", w, w, buf);
+    } else {
+        ui_color(COL_TEXT, COL_BG);    printf("   %-*.*s", w, w, buf);
+    }
+    normal();
+}
+
+void ui_item(int selected, const char *fmt, ...) {
+    char buf[COLS + 1];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    item_row(selected, COLS - 1, buf);
+    printf("\n");
+}
+
+void ui_item_at(int x, int y, int width, int selected, const char *text) {
+    pspDebugScreenSetXY(x, y);
+    item_row(selected, width, text);
+}
+
+void ui_bar(int x, int y, const char *label, int pct, const char *suffix, int high_is_good) {
+    if (pct < 0) pct = 0;
+    if (pct > 100) pct = 100;
+    int filled = (pct + 5) / 10;
+    int bad = high_is_good ? pct <= 15 : pct >= 90;
+    int warn = high_is_good ? pct <= 35 : pct >= 70;
+    pspDebugScreenSetXY(x, y);
+    ui_color(COL_TEXT, COL_BG);   printf("%-9s", label);
+    ui_color(COL_LINE, COL_BG);   printf("[");
+    ui_color(bad ? COL_BAD : warn ? COL_WARN : COL_GOOD, COL_BG);
+    for (int i = 0; i < 10; i++) printf(i < filled ? "#" : " ");
+    ui_color(COL_LINE, COL_BG);   printf("]");
+    ui_color(COL_DIM, COL_BG);    printf(" %3d%% %s", pct, suffix ? suffix : "");
+    normal();
+}
+
+// Prints `text` in a `width`-column window at (x, y). Text that fits is
+// printed as-is; longer text scrolls like a news ticker, `offset` characters
+// in, wrapping around with a small gap. Uses the current colors.
+void ui_marquee(int x, int y, int width, const char *text, int offset) {
+    char out[COLS + 1];
+    int len = (int)strlen(text);
+    if (width > COLS) width = COLS;
+    if (len <= width) {
+        snprintf(out, sizeof(out), "%-*s", width, text);
+    } else {
+        const int gap = 3;
+        int span = len + gap;
+        for (int i = 0; i < width; i++) {
+            int k = (offset + i) % span;
+            out[i] = k < len ? text[k] : ' ';
+        }
+        out[width] = '\0';
+    }
+    pspDebugScreenSetXY(x, y);
+    printf("%s", out);
+}
+
+void ui_section(const char *name) {
+    ui_color(COL_ACCENT2, COL_BG);
+    printf("%s\n", name);
+    normal();
+}

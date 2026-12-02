@@ -1,0 +1,157 @@
+// Settings: USB, System Info, Nerd Mode, idle time, game CPU speed,
+// auto-start, language and Power.
+#include <pspkernel.h>
+#include <pspdebug.h>
+#include <pspctrl.h>
+#include <pspdisplay.h>
+#include <stdio.h>
+#include "app.h"
+#include "ui.h"
+#include "lang.h"
+#include "config.h"
+
+#define printf pspDebugScreenPrintf
+
+#define SETTINGS_COUNT 10
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_LANG, SET_POWER, SET_BACK };
+
+static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
+    { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
+      "Auto-start last game", "Boot into NyaLauncy", "Language", "Power", "Back" },
+    { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Bahasa", "Daya", "Kembali" },
+};
+static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
+    {
+        "Connect the PSP to your PC. Shortcut: L+R on any screen.",
+        "Live clocks, memory, storage and battery info.",
+        "Big clock and a sleepy Nya. Shortcut: hold SELECT.",
+        "How long without input before Nya naps (Nerd Mode). X changes it.",
+        "In ARK's SETTINGS.TXT. Lower saves battery. Restart to apply.",
+        "When NyaLauncy opens, start the last played game after 3 seconds.",
+        "Boot straight into NyaLauncy. Hold SELECT at power-on for the XMB.",
+        "Switch between English and Bahasa Indonesia.",
+        "Reload NyaLauncy, ARK launcher, XMB, restart, sleep or shut down.",
+        "Back to the main menu.",
+    },
+    {
+        "Sambungkan PSP ke PC. Pintasan: L+R di layar mana pun.",
+        "Clock, memori, penyimpanan dan baterai secara langsung.",
+        "Jam besar dan Nya yang mengantuk. Pintasan: tahan SELECT.",
+        "Berapa lama tanpa tombol sebelum Nya tidur. X untuk mengganti.",
+        "Disimpan di SETTINGS.TXT ARK. Lebih rendah = hemat baterai.",
+        "Saat NyaLauncy dibuka, mulai game terakhir setelah 3 detik.",
+        "PSP langsung masuk NyaLauncy. Tahan SELECT saat menyalakan: XMB.",
+        "Ganti antara English dan Bahasa Indonesia.",
+        "Muat ulang, launcher ARK, XMB, restart, tidur atau matikan.",
+        "Kembali ke menu utama.",
+    },
+};
+
+// Game CPU speeds offered; 0 = leave it to ARK
+static const int clock_steps[] = { 0, 222, 266, 300, 333 };
+#define CLOCK_STEPS (int)(sizeof(clock_steps) / sizeof(clock_steps[0]))
+
+// Saves NYALAUNCY.CFG unless the PC owns the storage over USB.
+static UiNote save_setting(void) {
+    if (usb_is_on())
+        return NOTE(NOTE_WARN, L("Not saved: USB is on. Turn it off and change it again to keep it.",
+                                 "Belum disimpan: USB menyala. Matikan USB lalu ganti lagi."));
+    if (cfg_save() < 0)
+        return NOTE(NOTE_ERROR, L("Could not save the setting.", "Pengaturan gagal disimpan."));
+    return NOTE(NOTE_OK, L("Saved.", "Tersimpan."));
+}
+
+#define USB_FIRST NOTE(NOTE_WARN, L("USB is on: turn it off (L+R) first.", "USB menyala: matikan dulu (L+R)."))
+#define NO_ARK    NOTE(NOTE_ERROR, L("ARK's SETTINGS.TXT was not found.", "SETTINGS.TXT ARK tidak ditemukan."))
+
+static UiNote change_clock(int *clock) {
+    if (*clock < 0) return NO_ARK;
+    if (usb_is_on()) return USB_FIRST;
+    int i = 0;
+    while (i < CLOCK_STEPS && clock_steps[i] != *clock) i++;
+    int next = clock_steps[(i + 1) % CLOCK_STEPS];      // unknown value -> start over
+    if (arkset_set_clock(next) < 0)
+        return NOTE(NOTE_ERROR, L("Could not save ARK's SETTINGS.TXT.", "SETTINGS.TXT ARK gagal disimpan."));
+    *clock = next;
+    return NOTE(NOTE_OK, L("Saved. Restart the PSP to apply.", "Tersimpan. Restart PSP agar berlaku."));
+}
+
+static UiNote change_boot(void) {
+    if (usb_is_on()) return USB_FIRST;
+    if (bootmode_is_on()) {
+        if (bootmode_uninstall() < 0)
+            return NOTE(NOTE_ERROR, L("Could not restore ARK's launcher.", "Gagal mengembalikan launcher ARK."));
+        return NOTE(NOTE_OK, L("Off. ARK's own launcher is back. Restart to apply.",
+                               "Mati. Launcher ARK kembali. Restart agar berlaku."));
+    }
+    if (!app_install_path()[0])
+        return NOTE(NOTE_ERROR, L("NyaLauncy must be in PSP/GAME/NyaLauncy first.",
+                                  "NyaLauncy harus ada di PSP/GAME/NyaLauncy dulu."));
+    int r = bootmode_install(app_install_path());
+    if (r == -1) return NO_ARK;
+    if (r < 0)   return NOTE(NOTE_ERROR, L("Could not install. Nothing was changed for boot.",
+                                           "Gagal memasang. Boot tidak diubah."));
+    return NOTE(NOTE_OK, L("On. Restart to apply. Hold SELECT at power-on for the XMB.",
+                           "Nyala. Restart untuk boot ke NyaLauncy. Tahan SELECT untuk XMB."));
+}
+
+static void clock_label(int mhz, char *out, int cap) {
+    if (mhz < 0)       snprintf(out, cap, "%s", L("ARK settings not found", "pengaturan ARK tidak ada"));
+    else if (mhz == 0) snprintf(out, cap, "%s", L("ARK default", "bawaan ARK"));
+    else               snprintf(out, cap, "%d MHz", mhz);
+}
+
+void settings_screen(void) {
+    UiList list = { 0, 0 };
+    int dirty = 1;
+    UiNote note = NO_NOTE;
+    int clock = arkset_get_clock();
+    while (1) {
+        unsigned int p = ui_read_pressed();
+        if (p & UI_REDRAW) dirty = 1;
+        if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return;
+        if (ui_list_input(&list, p, SETTINGS_COUNT, 0)) { note = NO_NOTE; dirty = 1; }
+        if (p & PSP_CTRL_CROSS) {
+            switch (list.sel) {
+            case SET_BACK:  return;
+            case SET_USB:   usb_screen(); break;
+            case SET_INFO:  sysinfo_screen(); break;
+            case SET_NERD:  nerd_mode_screen(); break;
+            case SET_POWER: power_screen(); break;
+            case SET_IDLE:  g_idle = (g_idle + 1) % IDLE_COUNT; note = save_setting(); break;
+            case SET_AUTO:  g_autostart = !g_autostart; note = save_setting(); break;
+            case SET_LANG:  // the note comes out in the new language
+                g_lang = g_lang == LANG_ID ? LANG_EN : LANG_ID; note = save_setting(); break;
+            case SET_CLOCK: note = change_clock(&clock); break;
+            case SET_BOOT:  note = change_boot(); break;
+            }
+            dirty = 1;
+        }
+        if (dirty) {
+            dirty = 0;
+            char label[40];
+            ui_header(L("Settings", "Pengaturan"));
+            for (int i = 0; i < SETTINGS_COUNT; i++) {
+                const char *name = settings_items[g_lang][i];
+                int s = i == list.sel;
+                switch (i) {
+                case SET_LANG:  ui_item(s, "%s: %s", name, lang_name(g_lang)); break;
+                case SET_IDLE:  ui_item(s, "%s: %s", name, idle_name(g_idle)); break;
+                case SET_AUTO:  ui_item(s, "%s: %s", name, g_autostart ? L("On", "Nyala") : L("Off", "Mati")); break;
+                case SET_CLOCK: clock_label(clock, label, sizeof(label)); ui_item(s, "%s: %s", name, label); break;
+                case SET_BOOT:  ui_item(s, "%s: %s", name, bootmode_is_on() ? L("On", "Nyala") : L("Off", "Mati")); break;
+                default:        ui_item(s, "%s", name);
+                }
+            }
+            printf("\n");
+            ui_color(COL_DIM, COL_BG);
+            printf(" %s\n", settings_desc[g_lang][list.sel]);
+            ui_note(note);
+            ui_color(COL_TEXT, COL_BG);
+            ui_footer(L("X open/change   O back   L+R USB   hold SELECT Nerd Mode",
+                        "X buka/ganti   O kembali   L+R USB   tahan SELECT Nerd Mode"));
+        }
+        sceDisplayWaitVblankStart();
+    }
+}

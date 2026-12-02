@@ -1,0 +1,10 @@
+# Build output
+*.o
+*.elf
+*.d
+PARAM.SFO
+EBOOT.PBP
+
+# Release packages
+release/
+*.zip

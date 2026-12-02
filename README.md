@@ -1,0 +1,168 @@
+# NyaLauncy
+
+**Compact Launcher for PSP Go.**
+
+A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
+
+> Early stage (v0.23). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+
+## Features
+
+- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. Below the list: disc ID, file, and **play statistics** (times played, last played). Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
+- **Homebrew & PS1.** Lists every `EBOOT.PBP` under `PSP/GAME/` with its real title, sorted A-Z and tagged `PS1` or `PSN` when it is one. Homebrew, PS1 (POPS) and PSN games are each launched the way ARK's own launcher does it.
+- **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move (cut and paste) and delete files and folders; copy a save to the other storage as a backup, or delete it. Save data shows each game's real title and size. Deleting always asks again; nothing is ever overwritten; the `PSP` folder and its system folders, ARK's folder and NyaLauncy's own folder are protected; and nothing is changed while USB is on. Deliberately small: no rename, new folder or file viewer (the XMB does those).
+- **Plugin Manager.** Turns ARK plugins on and off by editing `PLUGINS.TXT`. Only the lines you toggle are rewritten. Comments, unknown lines and line endings are kept, and the old file is backed up to `PLUGINS.BAK` before every save.
+- **USB Connection.** Press **L+R** on any screen to mount the PSP storage on your PC. USB stays on while you move around the launcher and is turned off automatically when you launch something or exit. Saving is blocked while USB is on, so the PC and the PSP never write to the storage at the same time.
+- **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars, a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
+- **Nerd Mode.** A calm screen with a big ASCII clock, the date, battery and USB state, and Nya dozing over a book. Hold **SELECT** for a second on any screen, pick it in Settings, or let it start by itself after a chosen idle time. Tap any button **3 times** quickly to leave, so a stray touch does not close it.
+- **System Info.** Live model, firmware, CPU and bus/GPU clocks, free RAM, storage, and battery charge, time left, voltage and temperature. The PSP has no CPU/GPU load counter, so clock speeds are shown instead.
+- **Power.** Reload NyaLauncy (handy right after copying a new version over USB), open ARK's own launcher (`VBOOT.PBP`, which has its file browser, FTP and Recovery), exit to the XMB, restart the PSP, sleep or shut down. Restart, sleep and shut down ask for a second X press.
+- **Game CPU speed.** ARK default, 222, 266, 300 or 333 MHz, saved to the `cpuclock` line of ARK's `SETTINGS.TXT` (backed up to `SETTINGS.BAK` first).
+- **Boot into NyaLauncy.** Like ARK's own launcher: the PSP turns on straight into NyaLauncy. NyaLauncy is installed as ARK's `VBOOT.PBP` (ARK's menu is kept as `VBOOT_ARKMENU.PBP`) and the `launcher` line of `SETTINGS.TXT` is turned on. *Restart to XMB* in Power gives one boot into the XMB, and an updated `PSP/GAME/NyaLauncy` copy is installed automatically.
+- **Auto-start last game.** When enabled, NyaLauncy starts the last played game after a 3-second countdown; any button cancels.
+- **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so ARK starts it as a Memory Stick app and `ms0:` stays the real Memory Stick even when the launcher lives on internal storage. If it is opened in redirected mode anyway, it restarts itself once to fix that.
+- **Clock reset warning.** A completely flat battery resets the PSP clock. NyaLauncy remembers the last plausible date; if the clock is suddenly before 2024 or earlier than that date, it shows a warning (set the time in XMB > Settings > Date & Time) and does not record wrong dates in the play statistics.
+- **Languages.** English (default) and Bahasa Indonesia, switched in Settings.
+
+Settings (language, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.
+
+## Extras
+
+- **Screen mirroring to a PC over USB** with the RemoteJoyLite plugin: works on a PSP Go without Wi-Fi, switched on and off from NyaLauncy's Plugins screen. Step-by-step guide: **[docs/MIRRORING.md](docs/MIRRORING.md)**.
+
+## Menu layout
+
+```
+Main menu            Settings (△)
+  Game                 USB Connection   (L+R)
+  Homebrew             System Info
+  Files                Nerd Mode        (hold SELECT)
+  Plugins              Nap after        Off / 30 s / 1 min / 5 min
+  Settings             Game CPU speed   ARK default / 222-333 MHz
+                       Auto-start last game
+                       Boot into NyaLauncy
+                       Language         English / Bahasa Indonesia
+                       Power            (START)
+                         Reload NyaLauncy / Open ARK launcher / Exit to XMB /
+                         Restart / Sleep / Shut down
+```
+
+## Controls
+
+| Screen | Button | Action |
+|---|---|---|
+| Everywhere | Up / Down | Move the cursor |
+| Everywhere | L + R | Toggle USB connection (`USB ON` shows in the header) |
+| Everywhere | hold SELECT | Nerd Mode |
+| Main menu | X | Open the selected item |
+| Main menu | △ / START | Shortcut to Settings / Power |
+| Game | X / □ / L R / △ / ← → / O | Play / Pin favorite / Previous, next category / Rescan / Page up/down / Back |
+| Homebrew | X / △ / O | Launch / Rescan / Back |
+| Files | X / △ / L R / O | Open folder / Actions (copy, cut, paste, delete) / Switch tab / Up one folder, or back |
+| Plugin Manager | X / START / O | Toggle on/off / Save / Back (asks if there are unsaved changes) |
+| Settings | X / O or △ | Open or change / Back |
+| USB Connection | X / O | Toggle USB / Back (USB stays as it is) |
+| Power | X / O | Select (press X twice for restart, sleep and shut down) / Back |
+| Nerd Mode | any button 3x | Wake Nya up |
+
+Plugin changes take effect after you restart the PSP.
+
+## Install on the PSP
+
+1. Install ARK CFW on your PSP.
+2. Copy `EBOOT.PBP` to `PSP/GAME/NyaLauncy/EBOOT.PBP` on the internal storage (PSP Go) or the Memory Stick.
+3. Put your games in `ISO/` on the same storage.
+4. Open it from **Game → System Storage** (or **Memory Stick**) **→ NyaLauncy**.
+
+## Build
+
+The pspdev toolchain runs on Linux. On Windows, use WSL with Ubuntu.
+
+```sh
+# 1. Host tools
+sudo apt-get update && sudo apt-get install -y build-essential
+
+# 2. pspdev toolchain into ~/pspdev (no sudo)
+bash install-toolchain.sh
+
+# 3. Build EBOOT.PBP
+bash build.sh
+```
+
+From Windows PowerShell you can run the build directly:
+
+```powershell
+wsl -d Ubuntu -- bash build.sh
+```
+
+### Tests
+
+The file-format code has no PSP dependencies and is tested on the host:
+
+```sh
+cd tests
+F="-Wall -Wextra -fsanitize=address,undefined -I.."
+gcc $F test_plugins_core.c ../plugins_core.c -o test_plugins && ./test_plugins
+gcc $F test_config_core.c ../config_core.c -o test_config && ./test_config
+gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/to/game.iso
+```
+
+## Robustness
+
+- **Crash-safe writes.** `NYALAUNCY.CFG`, `PLUGINS.TXT` and ARK's `SETTINGS.TXT` are written to a `.TMP` file first; only a complete copy replaces the original, and the previous copy is kept as `.BAK`. A power loss mid-save never leaves a half-written file, and the config falls back to `.BAK` if the file is missing.
+- **Safe start.** NyaLauncy writes `NYALAUNCY.RUN` when it starts and removes it once the main menu is up. If the file is still there next time (the last start froze or crashed), or **R is held** while it opens, it starts in safe mode: no auto-start and no Memory Stick reconnect.
+- **Tolerant parsing.** Unknown keys, damaged lines and odd line endings in the settings files are skipped instead of failing, and lines NyaLauncy does not understand are written back untouched.
+- **No writes while USB is on.** Saving is blocked while the PC owns the storage.
+
+## Project layout
+
+| File | Purpose |
+|---|---|
+| `main.c` | Startup: paths, settings, safe mode, Memory Stick reconnect, auto-start |
+| `home.c` | Main menu, dashboard, tips, Nya the NerdCat, auto-start countdown |
+| `games.c` | Game browser: titles, sorting, recently played, launching ISOs |
+| `homebrew.c` | Homebrew, PS1 and PSN EBOOTs: titles, types, launching |
+| `files.c` | File manager and save data manager |
+| `settings.c` | Settings screen |
+| `power.c` | Power screen; starting EBOOTs (reload, ARK launcher) |
+| `bootmode.c` | Boot into NyaLauncy as ARK's launcher (install, restore, refresh) |
+| `plugins.c` | Plugin Manager screen |
+| `nerd.c` | Nerd Mode screen |
+| `sysinfo.c` | System Info screen and storage helpers |
+| `usb.c` | USB mass storage mode |
+| `ui.c/.h` | Theme, layout tokens, header, footer, notes, list helper, bars, marquee, input and animation (see [docs/UI.md](docs/UI.md)) |
+| `app.h` | Screens and launcher-wide helpers shared between files |
+| `fsutil.c/.h` | File helpers and crash-safe writes |
+| `lang.c/.h` | English / Indonesian text (`L("English", "Indonesia")`) |
+| `config.c/.h` | Loading and saving `NYALAUNCY.CFG` |
+| `config_core.c` | Settings and the `NYALAUNCY.CFG` format (host-testable) |
+| `arkset.c` | Game CPU speed in ARK's `SETTINGS.TXT` |
+| `isoinfo_core.c/.h` | Title and disc ID from ISOs and EBOOT.PBPs (host-testable) |
+| `plugins_core.c/.h` | `PLUGINS.TXT` parser/editor (host-testable) |
+| `sctrl.h`, `sctrl_stub.S` | ARK `SystemCtrlForUser` prototypes, constants and import stub |
+
+## Notes
+
+- **Launching** homebrew and games uses ARK's SystemControl (`sctrlKernelLoadExecVSHWithApitype`), so ARK must be active.
+- **USB mode** follows ARK-4's own launcher code (`extras/menus/arkMenu/src/usb.cpp`), including the PSP Go internal storage driver.
+- **Plugin keywords on ARK-5:** `game` and `umd` both load plugins in ISO games, `always` loads everywhere, and a game ID (e.g. `ULUS10004`) limits a plugin to one game. Keep only one active `PLUGINS.TXT` (internal *or* Memory Stick) so plugins are not loaded twice.
+- **PSP Go storage:** `ef0:` is the 16 GB internal storage and `ms0:` is the Memory Stick Micro (M2). When NyaLauncy runs from internal storage, the system redirects `ms0:` to `ef0:`, so the real Memory Stick is not visible from the launcher. NyaLauncy detects this and does not count the same files twice.
+- The PSP Go slider cannot be detected from homebrew, so Nerd Mode is opened by hand or by the idle timer.
+
+## Safety
+
+- NyaLauncy **never writes to flash0** or any system file. It only writes its own files, `PLUGINS.TXT`, and ARK's `SETTINGS.TXT` / `VBOOT.PBP` (the last two only when you turn on *Game CPU speed* or *Boot into NyaLauncy*), always with a backup.
+- **Boot into NyaLauncy** keeps ARK's own launcher as `VBOOT_ARKMENU.PBP` and can be turned off again in Settings. If NyaLauncy ever fails to start, **hold SELECT while turning the PSP on** to skip ARK's settings and reach the normal XMB, or **hold R** for ARK's Recovery.
+- NyaLauncy has no network code.
+- Custom firmware and homebrew are used at your own risk. NyaLauncy comes with no warranty.
+
+## Legal
+
+- NyaLauncy is an unofficial fan project. It is not affiliated with or endorsed by Sony Interactive Entertainment. "PlayStation", "PSP" and "PSP Go" are trademarks of Sony Interactive Entertainment.
+- NyaLauncy does not include or link to any games, BIOS or firmware files. Play only games you own: back up your own UMDs and PSN purchases.
+- Parts of NyaLauncy are adapted from the ARK custom firmware's source code (see [CREDITS.md](CREDITS.md)). ARK-5 is GPL-3.0, so NyaLauncy is released under the **GNU General Public License v3.0**; see [LICENSE](LICENSE).
+- Binary releases link the PSPSDK libraries and must include PSPSDK's BSD-style license notice.
+
+## Credits
+
+NyaLauncy builds on the PSP homebrew community's work: [pspdev](https://github.com/pspdev) for the toolchain, the [ARK-4](https://github.com/PSP-Archive/ARK-4) and [ARK-5](https://github.com/PSP-Arkfive/ARK-5) teams for the custom firmware and the code NyaLauncy adapts, and [psp5](https://github.com/08Weber/psp5), iR Shell, OneShell and MoonShell for ideas. See **[CREDITS.md](CREDITS.md)** for exactly what came from where.

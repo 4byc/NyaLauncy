@@ -1,0 +1,23 @@
+// Reads the game title and ID from PSP_GAME/PARAM.SFO inside a plain ISO
+// (ISO 9660) image. No PSP dependencies, so it can be tested on a PC.
+#ifndef ISOINFO_CORE_H
+#define ISOINFO_CORE_H
+
+// Reads `len` bytes at byte `offset` of the image into `buf`.
+// Returns the number of bytes read, or <0 on error.
+typedef int (*iso_read_fn)(void *ctx, unsigned int offset, void *buf, unsigned int len);
+
+// Fills `title` and `id` (either may be NULL). Returns 0 on success, <0 if the
+// image is not a plain ISO or has no readable PARAM.SFO.
+int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id, int id_cap);
+
+// Reads TITLE and CATEGORY (e.g. "MG" homebrew, "ME" PS1, "EG" PSN) from the
+// PARAM.SFO inside an EBOOT.PBP. Either output may be NULL.
+// Returns 0 on success, <0 if it is not a PBP or has no PARAM.SFO.
+int pbp_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *category, int cat_cap);
+
+// Looks up a string `key` (e.g. "TITLE") in a PARAM.SFO blob.
+// Returns 0 on success, <0 if missing or malformed.
+int sfo_get_string(const unsigned char *sfo, int size, const char *key, char *out, int cap);
+
+#endif
