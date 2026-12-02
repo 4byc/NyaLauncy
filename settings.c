@@ -23,7 +23,7 @@ static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
-        "Connect the PSP to your PC. Shortcut: L+R on any screen.",
+        "Connect the PSP to your PC. Shortcut: hold L+R on any screen.",
         "Live clocks, memory, storage and battery info.",
         "Big clock and a sleepy Nya. Shortcut: hold SELECT.",
         "How long without input before Nya naps (Nerd Mode). X changes it.",
@@ -35,7 +35,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Back to the main menu.",
     },
     {
-        "Sambungkan PSP ke PC. Pintasan: L+R di layar mana pun.",
+        "Sambungkan PSP ke PC. Pintasan: tahan L+R di layar mana pun.",
         "Clock, memori, penyimpanan dan baterai secara langsung.",
         "Jam besar dan Nya yang mengantuk. Pintasan: tahan SELECT.",
         "Berapa lama tanpa tombol sebelum Nya tidur. X untuk mengganti.",
@@ -62,7 +62,7 @@ static UiNote save_setting(void) {
     return NOTE(NOTE_OK, L("Saved.", "Tersimpan."));
 }
 
-#define USB_FIRST NOTE(NOTE_WARN, L("USB is on: turn it off (L+R) first.", "USB menyala: matikan dulu (L+R)."))
+#define USB_FIRST NOTE(NOTE_WARN, L("USB is on: turn it off (hold L+R) first.", "USB menyala: matikan dulu (tahan L+R)."))
 #define NO_ARK    NOTE(NOTE_ERROR, L("ARK's SETTINGS.TXT was not found.", "SETTINGS.TXT ARK tidak ditemukan."))
 
 static UiNote change_clock(int *clock) {

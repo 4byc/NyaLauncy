@@ -68,7 +68,7 @@ separated by three spaces. Write buttons as `X`, `O`, `[]` (□), `/\` (△).
 X play   [] pin   L/R category   /\ rescan   O back   L+R USB
 ```
 
-Global buttons work everywhere and need no screen code: **L+R** toggles USB,
+Global buttons work everywhere and need no screen code: **L+R** (held about a second) toggles USB,
 **holding SELECT** opens Nerd Mode.
 
 ## Text

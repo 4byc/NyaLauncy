@@ -93,8 +93,8 @@ static const char *basename_of(const char *p) {
 }
 
 // The PC and the PSP must never write to the same storage at the same time.
-#define USB_BLOCKS_SAVE NOTE(NOTE_WARN, L("USB is on: eject on the PC, press L+R, then save.", \
-                                          "USB menyala: eject di PC, tekan L+R, lalu simpan."))
+#define USB_BLOCKS_SAVE NOTE(NOTE_WARN, L("USB is on: eject on the PC, hold L+R, then save.", \
+                                          "USB menyala: eject di PC, tahan L+R, lalu simpan."))
 
 static const char *title(void) { return L("Plugins", "Plugin"); }
 

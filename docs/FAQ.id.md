@@ -50,7 +50,7 @@ Menu Power (**START**) → Keluar / Restart ke XMB. Kalau kamu pakai *Boot ke
 NyaLauncy*, tahan **SELECT** waktu menyalakan PSP, atau matikan setting itu.
 
 **Cara copy file dari PC?**
-Tekan **L+R** di layar mana saja untuk menyalakan atau mematikan mode USB.
+Tahan **L+R** sekitar satu detik di layar mana saja untuk menyalakan atau mematikan mode USB. Tekan sebentar tidak berefek apa-apa, jadi kombinasi tombol plugin yang pakai L+R tidak ikut menyalakan USB.
 
 **Memory Stick tidak terbaca di PSP Go.**
 NyaLauncy me-restart dirinya sekali supaya bisa membaca Memory Stick yang asli.

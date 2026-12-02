@@ -4,7 +4,7 @@
 
 A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** custom firmware, with a colored ASCII theme and **Nya the NerdCat**, an animated ASCII mascot with opinions.
 
-> Early stage (v0.24). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
+> Early stage (v0.25). Tested on a PSP Go (N1000) running ARK-5 on firmware 6.61.
 
 ## Features
 
@@ -12,7 +12,7 @@ A small, text-based homebrew launcher for the **PSP Go**, built for the **ARK** 
 - **Homebrew & PS1.** Lists every `EBOOT.PBP` under `PSP/GAME/` with its real title, sorted A-Z and tagged `PS1` or `PSN` when it is one. Homebrew, PS1 (POPS) and PSN games are each launched the way ARK's own launcher does it.
 - **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move (cut and paste) and delete files and folders; copy a save to the other storage as a backup, or delete it. Save data shows each game's real title and size. Deleting always asks again; nothing is ever overwritten; the `PSP` folder and its system folders, ARK's folder and NyaLauncy's own folder are protected; and nothing is changed while USB is on. Deliberately small: no rename, new folder or file viewer (the XMB does those).
 - **Plugin Manager.** Turns ARK plugins on and off by editing `PLUGINS.TXT`. Only the lines you toggle are rewritten. Comments, unknown lines and line endings are kept, and the old file is backed up to `PLUGINS.BAK` before every save.
-- **USB Connection.** Press **L+R** on any screen to mount the PSP storage on your PC. USB stays on while you move around the launcher and is turned off automatically when you launch something or exit. Saving is blocked while USB is on, so the PC and the PSP never write to the storage at the same time.
+- **USB Connection.** Hold **L+R** for about a second on any screen to mount the PSP storage on your PC. USB stays on while you move around the launcher and is turned off automatically when you launch something or exit. Saving is blocked while USB is on, so the PC and the PSP never write to the storage at the same time.
 - **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars, a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
 - **Nerd Mode.** A calm screen with a big ASCII clock, the date, battery and USB state, and Nya dozing over a book. Hold **SELECT** for a second on any screen, pick it in Settings, or let it start by itself after a chosen idle time. Tap any button **3 times** quickly to leave, so a stray touch does not close it.
 - **System Info.** Live model, firmware, CPU and bus/GPU clocks, free RAM, storage, and battery charge, time left, voltage and temperature. The PSP has no CPU/GPU load counter, so clock speeds are shown instead.
@@ -34,7 +34,7 @@ Settings (language, idle time, auto-start, recently played, favorites and play s
 
 ```
 Main menu            Settings (△)
-  Game                 USB Connection   (L+R)
+  Game                 USB Connection   (hold L+R)
   Homebrew             System Info
   Files                Nerd Mode        (hold SELECT)
   Plugins              Nap after        Off / 30 s / 1 min / 5 min
@@ -52,7 +52,7 @@ Main menu            Settings (△)
 | Screen | Button | Action |
 |---|---|---|
 | Everywhere | Up / Down | Move the cursor |
-| Everywhere | L + R, then release | Toggle USB connection (`USB ON` shows in the header). Ignored if another button is pressed with it, so plugin combos like L+R+START do not switch USB on |
+| Everywhere | hold L + R (1 s) | Toggle USB connection (`USB ON` shows in the header). A quick press does nothing, so plugin combos like L+R+START do not switch USB on |
 | Everywhere | hold SELECT | Nerd Mode |
 | Main menu | X | Open the selected item |
 | Main menu | △ / START | Shortcut to Settings / Power |

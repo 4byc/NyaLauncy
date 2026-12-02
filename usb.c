@@ -119,10 +119,10 @@ void usb_screen(void) {
                          "Eject drive di PC sebelum mematikan USB.\n"));
             }
             ui_color(COL_DIM, COL_BG);
-            printf(L("\nTip: press L+R on any launcher screen to toggle USB.\n"
+            printf(L("\nTip: hold L+R on any launcher screen to toggle USB.\n"
                      "USB stays on while you browse the launcher, and is\n"
                      "turned off when you launch homebrew or exit.\n",
-                     "\nTip: tekan L+R di layar mana pun untuk USB.\n"
+                     "\nTip: tahan L+R di layar mana pun untuk USB.\n"
                      "USB tetap menyala selama kamu di launcher, dan\n"
                      "dimatikan saat menjalankan homebrew atau keluar.\n"));
             ui_color(COL_TEXT, COL_BG);

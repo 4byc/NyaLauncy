@@ -43,7 +43,7 @@ static const char *menu_desc[LANG_COUNT][MENU_COUNT][2] = {
 #define TIP_COUNT 10
 static const char *tips[LANG_COUNT][TIP_COUNT] = {
     {
-        "L+R toggles USB from any screen.",
+        "Hold L+R to toggle USB from any screen.",
         "In Game: L/R switch categories, [] pins a favorite.",
         "Plugin changes need a PSP restart to apply.",
         "Eject the drive on your PC before turning USB off.",
@@ -55,7 +55,7 @@ static const char *tips[LANG_COUNT][TIP_COUNT] = {
         "/\\ opens Settings straight from the main menu.",
     },
     {
-        "L+R menyalakan/mematikan USB dari layar mana pun.",
+        "Tahan L+R untuk USB dari layar mana pun.",
         "Di Game: L/R ganti kategori, [] menyematkan favorit.",
         "Perubahan plugin berlaku setelah PSP di-restart.",
         "Eject drive di PC sebelum mematikan USB.",

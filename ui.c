@@ -73,6 +73,7 @@ static void tick(void) {
 
 // ---------- input ----------
 #define USB_COMBO (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)
+#define USB_HOLD_FRAMES 60      // about one second, same as SELECT for Nerd Mode
 static unsigned int prev_buttons = 0;
 
 // Returns the buttons pressed since the last call. Also handles the global
@@ -84,23 +85,24 @@ unsigned int ui_read_pressed(void) {
     unsigned int pressed = pad.Buttons & ~prev_buttons;
     prev_buttons = pad.Buttons;
 
-    // L+R toggles USB when it is released, and only if no other button was
-    // pressed while L+R were held. Plugin combos such as L+R+START (PRXshot's
-    // screenshot key) then do not switch USB on. While L+R are held, other
-    // presses are swallowed too, so START does not also open the Power menu.
-    static int combo_held = 0, combo_spoiled = 0;
+    // USB toggles after L+R alone are held for about a second (like SELECT
+    // for Nerd Mode). A quick L+R press does nothing, so plugin combos such as
+    // PRXshot's L+R+START do not switch USB on, even when the plugin hides
+    // START from us. Another button held with L+R cancels it. While L+R are
+    // held, other presses are swallowed, so START does not open the Power menu.
+    static int combo_frames = 0, combo_done = 0;
     if ((pad.Buttons & USB_COMBO) == USB_COMBO) {
-        if (!combo_held) { combo_held = 1; combo_spoiled = 0; }
-        if (pad.Buttons & 0xFFFF & ~USB_COMBO) combo_spoiled = 1;
-        pressed = 0;
-    } else if (combo_held) {
-        combo_held = 0;
-        if (!combo_spoiled) {
+        if (pad.Buttons & 0xFFFF & ~USB_COMBO) combo_done = 1;
+        if (!combo_done && ++combo_frames >= USB_HOLD_FRAMES) {
+            combo_done = 1;
             usb_toggle();
             pressed = UI_REDRAW;
         } else {
-            pressed &= ~USB_COMBO;
+            pressed = 0;
         }
+    } else {
+        if (combo_frames || combo_done) pressed &= ~USB_COMBO;
+        combo_frames = combo_done = 0;
     }
 
     // Nerd Mode opens when SELECT (alone) is held for about a second, or by

@@ -49,7 +49,7 @@ Power menu (**START**) → Exit / Restart to XMB. If you use *Boot into
 NyaLauncy*, hold **SELECT** while turning the PSP on, or turn that setting off.
 
 **How do I copy files from my PC?**
-Press **L+R** on any screen to turn USB mode on or off.
+Hold **L+R** for about a second on any screen to turn USB mode on or off. A quick press does nothing, so plugin combos with L+R do not switch USB on by accident.
 
 **The Memory Stick does not show up on my PSP Go.**
 NyaLauncy restarts itself once to reach the real Memory Stick. If it still does

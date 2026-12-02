@@ -189,8 +189,8 @@ static UiNote note_result(int r, const char *ok) {
     return NOTE(NOTE_ERROR, buf);
 }
 
-#define USB_BLOCKS NOTE(NOTE_WARN, L("USB is on: turn it off (L+R) before changing files.", \
-                                     "USB menyala: matikan (L+R) sebelum mengubah file."))
+#define USB_BLOCKS NOTE(NOTE_WARN, L("USB is on: turn it off (hold L+R) before changing files.", \
+                                     "USB menyala: matikan (tahan L+R) sebelum mengubah file."))
 #define PROTECTED  NOTE(NOTE_WARN, L("This folder is protected and cannot be changed.", \
                                      "Folder ini dilindungi dan tidak bisa diubah."))
 
