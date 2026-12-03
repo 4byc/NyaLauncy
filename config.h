@@ -64,6 +64,10 @@ int  fav_toggle(const char *path);
 
 // Play statistics. stats_record counts one more play on `date` (YYYYMMDD);
 // the least recently played entry is dropped when the list is full.
+// A game moved: points its recent, favorite and statistics entries at the new
+// path. Returns how many entries changed.
+int  cfg_rename_path(const char *from, const char *to);
+
 const PlayStat *stats_find(const char *path);
 void stats_record(const char *path, int date);
 

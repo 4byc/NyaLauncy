@@ -185,3 +185,14 @@ int clock_remember(int today) {
     g_last_seen = today;
     return 1;
 }
+
+int cfg_rename_path(const char *from, const char *to) {
+    int n = 0;
+    for (int i = 0; i < g_recent_count; i++)
+        if (!strcmp(g_recent[i], from)) { snprintf(g_recent[i], CFG_PATH_LEN, "%s", to); n++; }
+    for (int i = 0; i < g_fav_count; i++)
+        if (!strcmp(g_fav[i], from)) { snprintf(g_fav[i], CFG_PATH_LEN, "%s", to); n++; }
+    for (int i = 0; i < g_stats_count; i++)
+        if (!strcmp(g_stats[i].path, from)) { snprintf(g_stats[i].path, CFG_PATH_LEN, "%s", to); n++; }
+    return n;
+}

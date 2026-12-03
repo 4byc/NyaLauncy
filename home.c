@@ -11,6 +11,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "config.h"
+#include "fsutil.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -76,20 +77,23 @@ typedef struct {
 } Stats;
 
 static Stats stats;
+static char last_title[64];     // the last played game, for the "Last" line
 
 static void refresh_stats(void) {
     games_count(&stats.games_int, &stats.games_ms);
     stats.homebrew = homebrew_count();
     plugins_count(&stats.plugins_on, &stats.plugins_off);
+    last_title[0] = '\0';
+    if (g_recent_count > 0 && fs_exists(g_recent[0])) games_title_of(g_recent[0], last_title, sizeof(last_title));
 }
 
-static void storage_bar(int y, const char *label, const char *dev) {
+static void storage_bar(int y, const char *label, const char *dev, const char *missing) {
     u32 total, freem;
     char suffix[24];
     if (storage_mb(dev, &total, &freem) < 0 || total == 0) {
         pspDebugScreenSetXY(PANEL_X, y);
         ui_color(COL_DIM, COL_BG);
-        printf("%-9s%s", label, L("not available", "tidak tersedia"));
+        printf("%-9s%s", label, missing);
         return;
     }
     int pct = (int)((u64)(total - freem) * 100 / total);
@@ -109,17 +113,30 @@ static void draw_panel(void) {
     pspDebugScreenSetXY(PANEL_X, y++);
     ui_color(COL_TEXT, COL_BG); printf("%-10s%3d  ", "Plugin", stats.plugins_on);
     ui_color(COL_DIM, COL_BG);  printf(L("on / %d off", "on / %d off"), stats.plugins_off);
+    if (last_title[0]) {            // Square starts it right away
+        pspDebugScreenSetXY(PANEL_X, y);
+        ui_color(COL_TEXT, COL_BG);    printf("%-10s", L("Last", "Terakhir"));
+        ui_color(COL_ACCENT2, COL_BG); printf("%-24.24s", last_title);
+        ui_color(COL_DIM, COL_BG);     printf(" []");
+    }
+    y++;
 
     y++;
     pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Storage & Power", "Penyimpanan & Daya"));
-    storage_bar(y++, "Internal", "ef0:");
+    storage_bar(y++, "Internal", "ef0:", L("not available", "tidak tersedia"));
     // When NyaLauncy runs from internal storage the real Memory Stick is not
     // visible (ms0: points back to internal), so only show it when it is real.
     if (!ms0_is_alias())
-        storage_bar(y++, "M.Stick", "ms0:");
+        storage_bar(y++, "M.Stick", "ms0:", L("not found: reinsert M2", "tak terbaca: cek kartu M2"));
     if (scePowerIsBatteryExist()) {
-        ui_bar(PANEL_X, y, L("Battery", "Baterai"), scePowerGetBatteryLifePercent(),
-               scePowerIsBatteryCharging() ? L("charging", "dicas") : "", 1);
+        // Time left from the battery itself (minutes, <0 while unknown or charging)
+        char left[16] = "";
+        int mins = scePowerGetBatteryLifeTime();
+        if (scePowerIsBatteryCharging()) snprintf(left, sizeof(left), "%s", L("charging", "dicas"));
+        else if (mins > 0) snprintf(left, sizeof(left), L("%dh%02dm left", "sisa %dj%02dm"), mins / 60, mins % 60);
+        char pad[16];
+        snprintf(pad, sizeof(pad), "%-12s", left);     // clear a longer old text
+        ui_bar(PANEL_X, y, L("Battery", "Baterai"), scePowerGetBatteryLifePercent(), pad, 1);
     }
 
     ui_color(COL_LINE, COL_BG);
@@ -322,6 +339,14 @@ void home_screen(int safe_mode) {
         if (p & PSP_CTRL_CROSS)    open = list.sel;
         if (p & PSP_CTRL_TRIANGLE) open = OPEN_SETTINGS;    // shortcut
         if (p & PSP_CTRL_START)    open = OPEN_POWER;       // shortcut
+        if ((p & PSP_CTRL_SQUARE) && last_title[0]) {     // continue the last game
+            ui_header(L("Launching", "Menjalankan"));
+            ui_color(COL_TEXT, COL_BG);
+            printf(" %s\n", last_title);
+            int r = games_launch_path(g_recent[0]);
+            show_failure(L("Starting the game", "Memulai game"), r);    // only reached if it failed
+            full = 1;
+        }
         if (open >= 0) {
             switch (open) {
             case OPEN_GAME:     games_screen(); break;

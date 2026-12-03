@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.32"
+#define NYA_VERSION "v0.42"
 
 // Theme colors (0x00BBGGRR)
 #define COL_BG      0x00201018   // deep purple background
@@ -83,6 +83,9 @@ int  arkset_set_clock(int mhz);
 int  arkset_get_launcher(void);
 int  arkset_set_launcher(int on);
 const char *arkset_path(void);      // SETTINGS.TXT in use, or NULL
+// Per game: the CPU speed for one disc ID, 0 = the global setting, <0 = error.
+int  arkset_get_game_clock(const char *id);
+int  arkset_set_game_clock(const char *id, int mhz);
 
 // Games (games.c): launch by path, e.g. for auto-start of the last game.
 int  games_launch_path(const char *path);

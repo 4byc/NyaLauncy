@@ -90,3 +90,10 @@ int pc_serialize(const PluginFile *f, char *out, int cap) {
     out[pos] = '\0';
     return pos;
 }
+
+int pc_is_game_id(const char *s) {
+    if (!s || strlen(s) != 9) return 0;
+    for (int i = 0; i < 4; i++) if (s[i] < 'A' || s[i] > 'Z') return 0;
+    for (int i = 4; i < 9; i++) if (s[i] < '0' || s[i] > '9') return 0;
+    return 1;
+}

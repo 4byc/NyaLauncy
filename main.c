@@ -16,7 +16,7 @@
 #include "config.h"
 #include "fsutil.h"
 
-PSP_MODULE_INFO("NyaLauncy", 0, 1, 32);
+PSP_MODULE_INFO("NyaLauncy", 0, 1, 42);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf

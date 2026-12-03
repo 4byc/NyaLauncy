@@ -133,6 +133,17 @@ int main(void) {
     cfg_parse(out);
     CHECK(g_last_seen == 20261203);
 
+    // A moved game keeps its recent, favorite and statistics entries
+    reset();
+    recent_add("ef0:/ISO/A.iso"); recent_add("ef0:/ISO/B.iso");
+    fav_toggle("ef0:/ISO/A.iso");
+    stats_record("ef0:/ISO/A.iso", 20261203);
+    CHECK(cfg_rename_path("ef0:/ISO/A.iso", "ms0:/ISO/RPG/A.iso") == 3);
+    CHECK(recent_index("ms0:/ISO/RPG/A.iso") == 1 && recent_index("ef0:/ISO/A.iso") == -1);
+    CHECK(fav_index("ms0:/ISO/RPG/A.iso") >= 0 && stats_find("ms0:/ISO/RPG/A.iso") != NULL);
+    CHECK(recent_index("ef0:/ISO/B.iso") == 0);              // others untouched
+    CHECK(cfg_rename_path("ef0:/ISO/none.iso", "x") == 0);
+
     // Idle frames
     g_idle = IDLE_OFF;  CHECK(idle_frames() == 0);
     g_idle = IDLE_30S;  CHECK(idle_frames() == 30 * 60);

@@ -37,4 +37,7 @@ void pc_apply(PluginFile *f, const PluginEntry *e);
 // buffer is too small.
 int pc_serialize(const PluginFile *f, char *out, int cap);
 
+// 1 if `s` is a disc ID used as a runlevel, e.g. ULUS10512 (4 capitals, 5 digits).
+int pc_is_game_id(const char *s);
+
 #endif
