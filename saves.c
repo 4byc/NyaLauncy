@@ -1,0 +1,238 @@
+// Game page: save backup and restore, plus small helpers shared with
+// transfer.c. A backup is PSP/SAVEDATA_BACKUP/<ID>_<date-time>/ on the
+// same storage as the saves.
+#include <pspkernel.h>
+#include <pspdebug.h>
+#include <pspctrl.h>
+#include <pspdisplay.h>
+#include <pspiofilemgr.h>
+#include <psprtc.h>
+#include <psppower.h>
+#include <string.h>
+#include <strings.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <malloc.h>
+#include "ui.h"
+#include "lang.h"
+#include "config.h"
+#include "fsutil.h"
+#include "app.h"
+#include "games_int.h"
+
+#define printf pspDebugScreenPrintf
+int find_saves(const char *id, SaveInfo *out, int max, int *total) {
+    *total = 0;
+    if (!id[0]) return 0;
+    int n = 0, idlen = strlen(id);
+    const char *roots[2] = { "ef0:/PSP/SAVEDATA", "ms0:/PSP/SAVEDATA" };
+    int roots_n = ms0_is_alias() ? 1 : 2;
+    for (int r = 0; r < roots_n; r++) {
+        SceUID d = sceIoDopen(roots[r]);
+        if (d < 0) continue;
+        SceIoDirent ent;
+        memset(&ent, 0, sizeof(ent));
+        while (sceIoDread(d, &ent) > 0) {
+            if (FIO_S_ISDIR(ent.d_stat.st_mode) && !strncasecmp(ent.d_name, id, idlen)) {
+                (*total)++;
+                if (n < max) {
+                    snprintf(out[n].name, sizeof(out[n].name), "%s", ent.d_name);
+                    out[n].internal = r == 0;
+                    const ScePspDateTime *t = &ent.d_stat.sce_st_mtime;
+                    out[n].date = t->year * 10000 + t->month * 100 + t->day;
+                    n++;
+                }
+            }
+            memset(&ent, 0, sizeof(ent));
+        }
+        sceIoDclose(d);
+    }
+    return n;
+}
+
+void size_str(unsigned long long b, char *out, int cap) {
+    unsigned long long mb = b >> 20;
+    if (mb >= 1024) snprintf(out, cap, "%u.%u GB", (unsigned)(mb / 1024), (unsigned)(mb % 1024 * 10 / 1024));
+    else snprintf(out, cap, "%u MB", (unsigned)mb);
+}
+
+int ask(const char *title, const char *line1, const char *line2, const char *warn, const char *yes) {
+    ui_header(title);
+    ui_color(COL_TEXT, COL_BG);    printf(" %s\n\n", line1);
+    ui_color(COL_ACCENT2, COL_BG); printf("   %.62s\n", line2);
+    ui_note(NOTE(NOTE_WARN, warn));
+    char foot[64];
+    snprintf(foot, sizeof(foot), L("X %s   O cancel", "X %s   O batal"), yes);
+    ui_footer(foot);
+    while (1) {
+        unsigned int p = ui_read_pressed();
+        if (p & PSP_CTRL_CROSS) return 1;
+        if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return 0;
+        sceDisplayWaitVblankStart();
+    }
+}
+
+static void stamp_now(char *out, int cap) {
+    ScePspDateTime t;
+    memset(&t, 0, sizeof(t));
+    sceRtcGetCurrentClockLocalTime(&t);
+    snprintf(out, cap, "%04d%02d%02d-%02d%02d%02d", t.year, t.month, t.day, t.hour, t.minute, t.second);
+}
+
+int ms_ok(void) {
+    u32 t = 0, f = 0;
+    return !ms0_is_alias() && storage_mb("ms0:", &t, &f) == 0 && t > 0;
+}
+
+// ---------- save backup / restore ----------
+// A backup is PSP/SAVEDATA_BACKUP/<ID>_<date-time>/ on the same storage as
+// the saves, holding a copy of every save folder of that game.
+
+// Copies every save of `id` on `root` into a new backup folder.
+// Returns the number of save folders copied, or <0 on error.
+static int backup_root(const char *root, const char *id, const char *stamp) {
+    char dir[PATH_LEN], base[PATH_LEN];
+    snprintf(dir, sizeof(dir), "%s/PSP/SAVEDATA", root);
+    SceUID d = sceIoDopen(dir);
+    if (d < 0) return 0;
+    static char names[MAX_SAVES * 4][64];
+    int n = 0, idlen = strlen(id);
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (sceIoDread(d, &ent) > 0 && n < MAX_SAVES * 4) {
+        if (FIO_S_ISDIR(ent.d_stat.st_mode) && !strncasecmp(ent.d_name, id, idlen))
+            snprintf(names[n++], sizeof(names[0]), "%s", ent.d_name);
+        memset(&ent, 0, sizeof(ent));
+    }
+    sceIoDclose(d);
+    if (n == 0) return 0;
+    snprintf(base, sizeof(base), "%s/PSP/SAVEDATA_BACKUP", root);
+    sceIoMkdir(base, 0777);
+    snprintf(base, sizeof(base), "%s/PSP/SAVEDATA_BACKUP/%s_%s", root, id, stamp);
+    if (sceIoMkdir(base, 0777) < 0) return -1;
+    for (int i = 0; i < n; i++) {
+        char src[PATH_LEN], dst[PATH_LEN];
+        snprintf(src, sizeof(src), "%s/%s", dir, names[i]);
+        snprintf(dst, sizeof(dst), "%s/%s", base, names[i]);
+        if (fs_copy_tree(src, dst, NULL) < 0) return -2;
+    }
+    return n;
+}
+
+int backup_saves(const char *id) {
+    char stamp[24];
+    stamp_now(stamp, sizeof(stamp));
+    int a = backup_root("ef0:", id, stamp);
+    if (a < 0) return a;
+    int b = ms_ok() ? backup_root("ms0:", id, stamp) : 0;
+    if (b < 0) return b;
+    return a + b;
+}
+
+typedef struct { char name[48]; int internal; } BackupInfo;
+#define MAX_BACKUPS 16
+
+static int bk_cmp(const void *a, const void *b) {          // newest first
+    return strcmp(((const BackupInfo *)b)->name, ((const BackupInfo *)a)->name);
+}
+
+static int find_backups(const char *id, BackupInfo *out, int max) {
+    int n = 0;
+    char prefix[16];
+    snprintf(prefix, sizeof(prefix), "%s_", id);
+    const char *roots[2] = { "ef0:", "ms0:" };
+    int nroots = ms_ok() ? 2 : 1;
+    for (int r = 0; r < nroots; r++) {
+        char dir[PATH_LEN];
+        snprintf(dir, sizeof(dir), "%s/PSP/SAVEDATA_BACKUP", roots[r]);
+        SceUID d = sceIoDopen(dir);
+        if (d < 0) continue;
+        SceIoDirent ent;
+        memset(&ent, 0, sizeof(ent));
+        while (sceIoDread(d, &ent) > 0 && n < max) {
+            if (FIO_S_ISDIR(ent.d_stat.st_mode) && !strncmp(ent.d_name, prefix, strlen(prefix))) {
+                snprintf(out[n].name, sizeof(out[n].name), "%s", ent.d_name);
+                out[n].internal = r == 0;
+                n++;
+            }
+            memset(&ent, 0, sizeof(ent));
+        }
+        sceIoDclose(d);
+    }
+    qsort(out, n, sizeof(BackupInfo), bk_cmp);
+    return n;
+}
+
+// Puts the saves in backup `b` back into SAVEDATA (same storage), replacing
+// the current ones. Returns folders restored, <0 on error.
+static int restore_backup(const BackupInfo *b) {
+    const char *root = b->internal ? "ef0:" : "ms0:";
+    char base[PATH_LEN];
+    snprintf(base, sizeof(base), "%s/PSP/SAVEDATA_BACKUP/%s", root, b->name);
+    SceUID d = sceIoDopen(base);
+    if (d < 0) return -1;
+    static char names[MAX_SAVES * 4][64];
+    int n = 0;
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (sceIoDread(d, &ent) > 0 && n < MAX_SAVES * 4) {
+        if (FIO_S_ISDIR(ent.d_stat.st_mode) && ent.d_name[0] != '.')
+            snprintf(names[n++], sizeof(names[0]), "%s", ent.d_name);
+        memset(&ent, 0, sizeof(ent));
+    }
+    sceIoDclose(d);
+    for (int i = 0; i < n; i++) {
+        char src[PATH_LEN], dst[PATH_LEN];
+        snprintf(src, sizeof(src), "%s/%s", base, names[i]);
+        snprintf(dst, sizeof(dst), "%s/PSP/SAVEDATA/%s", root, names[i]);
+        if (fs_is_dir(dst) && fs_delete_tree(dst, NULL) < 0) return -2;
+        if (fs_copy_tree(src, dst, NULL) < 0) return -3;
+    }
+    return n;
+}
+
+UiNote restore_screen(const Game *g) {
+    BackupInfo bk[MAX_BACKUPS];
+    int n = find_backups(g->id, bk, MAX_BACKUPS);
+    if (n == 0) return NOTE(NOTE_INFO, L("No backups for this game yet.", "Belum ada backup untuk game ini."));
+    UiList list = { 0, 0 };
+    int dirty = 1;
+    while (1) {
+        unsigned int p = ui_read_pressed();
+        if (p & UI_REDRAW) dirty = 1;
+        if (p & PSP_CTRL_CIRCLE) return NO_NOTE;
+        if (ui_list_input(&list, p, n, 0)) dirty = 1;
+        if (p & PSP_CTRL_CROSS) {
+            const BackupInfo *b = &bk[list.sel];
+            if (!ask(L("Restore saves", "Pulihkan save"),
+                     L("Replace this game's saves with this backup?", "Ganti save game ini dengan backup ini?"),
+                     b->name, L("Your current saves are backed up first.", "Save sekarang di-backup dulu."),
+                     L("restore", "pulihkan")))
+                { dirty = 1; continue; }
+            ui_header(L("Restore saves", "Pulihkan save"));
+            ui_color(COL_DIM, COL_BG);
+            printf(L(" Backing up the current saves...\n", " Mem-backup save sekarang...\n"));
+            if (backup_saves(g->id) < 0)
+                return NOTE(NOTE_ERROR, L("Backup of the current saves failed: nothing was restored.",
+                                          "Backup save sekarang gagal: tidak ada yang dipulihkan."));
+            printf(L(" Restoring...\n", " Memulihkan...\n"));
+            int r = restore_backup(b);
+            if (r < 0) return NOTE(NOTE_ERROR, L("Restore failed. The backup made just now has your saves.",
+                                                 "Gagal memulihkan. Backup barusan berisi save kamu."));
+            static char msg[80];
+            snprintf(msg, sizeof(msg), r == 1 ? L("Restored 1 save folder.", "1 folder save dipulihkan.") : L("Restored %d save folders.", "%d folder save dipulihkan."), r);
+            return NOTE(NOTE_OK, msg);
+        }
+        if (dirty) {
+            dirty = 0;
+            ui_header(L("Restore saves", "Pulihkan save"));
+            ui_color(COL_DIM, COL_BG);
+            printf(L(" Backups of %s, newest first:\n\n", " Backup %s, terbaru dulu:\n\n"), g->id);
+            for (int i = 0; i < n && i < UI_LIST_ROWS - 2; i++)
+                ui_item(i == list.sel, "%-40s %s", bk[i].name, bk[i].internal ? "INT" : "MS");
+            ui_note(NO_NOTE);
+            ui_footer(L("X restore   O back", "X pulihkan   O kembali"));
+        }
+        sceDisplayWaitVblankStart();
+    }
+}

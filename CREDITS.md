@@ -28,7 +28,7 @@ NyaLauncy stands on the work of the PSP homebrew community. Thank you all.
 
 ## Plugins mentioned (not included)
 
-NyaLauncy only turns plugins on and off; it does not ship any. The plugins tested with it belong to their authors: CWCheat and the [CWCheat Database Plus](https://github.com/Saramagrean/CWCheat-Database-Plus-), PRXshot, PSPStates Menu Pict Mod, DayViewer, CXMB and Game Categories Lite. The ARK-4 wiki's [Recommended Plugins](https://github.com/PSP-Archive/ARK-4/wiki/Recommended-Plugins) page lists their authors and downloads.
+NyaLauncy only turns plugins on and off; it does not ship any. The plugins tested with it belong to their authors: CWCheat and the [CWCheat Database Plus](https://github.com/Saramagrean/CWCheat-Database-Plus-), PRXshot, PSPStates Menu Pict Mod, DayViewer, CXMB, Game Categories Lite and [missyhud](https://github.com/pebeto/missyhud.prx) by pebeto. The ARK-4 wiki's [Recommended Plugins](https://github.com/PSP-Archive/ARK-4/wiki/Recommended-Plugins) page lists their authors and downloads.
 
 ## Screen mirroring (not included)
 

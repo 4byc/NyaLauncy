@@ -229,7 +229,9 @@ gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/t
 |---|---|
 | `main.c` | Startup: paths, settings, safe mode, Memory Stick reconnect, auto-start |
 | `home.c` | Main menu, dashboard, tips, Nya the NerdCat, auto-start countdown |
-| `games.c` | Game browser and game page: titles, sorting, save backup/restore, copy/move, launching ISOs |
+| `games.c` | Game browser and game page: titles, sorting, title cache, launching ISOs |
+| `saves.c` | Game page: save backup and restore |
+| `transfer.c` | Game page: copy or move a game to the other storage |
 | `homebrew.c` | Homebrew, PS1 and PSN EBOOTs: titles, types, launching |
 | `files.c` | File manager and save data manager |
 | `settings.c` | Settings screen |

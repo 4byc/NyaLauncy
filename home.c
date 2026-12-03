@@ -83,8 +83,17 @@ static void refresh_stats(void) {
     games_count(&stats.games_int, &stats.games_ms);
     stats.homebrew = homebrew_count();
     plugins_count(&stats.plugins_on, &stats.plugins_off);
-    last_title[0] = '\0';
-    if (g_recent_count > 0 && fs_exists(g_recent[0])) games_title_of(g_recent[0], last_title, sizeof(last_title));
+    // The title is looked up only when the last game changes; the cheap
+    // exists check still runs, since a game can be moved or deleted.
+    static char last_path[256];
+    if (g_recent_count > 0 && fs_exists(g_recent[0])) {
+        if (!last_title[0] || strcmp(last_path, g_recent[0]) != 0) {
+            snprintf(last_path, sizeof(last_path), "%s", g_recent[0]);
+            games_title_of(g_recent[0], last_title, sizeof(last_title));
+        }
+    } else {
+        last_title[0] = '\0';
+    }
 }
 
 static void storage_bar(int y, const char *label, const char *dev, const char *missing) {

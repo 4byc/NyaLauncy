@@ -8,3 +8,7 @@ EBOOT.PBP
 # Release packages
 release/
 *.zip
+
+# Python cache (contains local file paths)
+__pycache__/
+*.pyc
