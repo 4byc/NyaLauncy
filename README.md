@@ -45,12 +45,13 @@ animated mascot with opinions.
 
 ## Features
 
-- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. Below the list: disc ID, file, and **play statistics** (times played, last played). Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
+- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. START switches the **sort** between that order, A-Z (Left/Right jump by letter) and size. Below the list: disc ID, file, and **play statistics** (times played, last played). Titles are kept in a small cache (`NYALIB.TXT`), so the list opens fast and only new or changed ISOs are read again. Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
+- **Game page.** Press △ on a game for its details and saves, plus: play, pin, **CPU speed for this game only** (a per-game line in ARK's `SETTINGS.TXT`, so it also works from the XMB), **back up its saves** (to `PSP/SAVEDATA_BACKUP/<ID>_<date-time>/`), **restore** a backup (the current saves are backed up first), and **copy or move** the game between internal storage and the Memory Stick. Copying checks free space and battery, can be cancelled with O, and is checked by size; a move deletes the original only after that check.
 - **Homebrew & PS1.** Lists every `EBOOT.PBP` under `PSP/GAME/` with its real title, sorted A-Z and tagged `PS1` or `PSN` when it is one. Homebrew, PS1 (POPS) and PSN games are each launched the way ARK's own launcher does it.
 - **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move (cut and paste) and delete files and folders; copy a save to the other storage as a backup, or delete it. Save data shows each game's real title and size. Deleting always asks again; nothing is ever overwritten; the `PSP` folder and its system folders, ARK's folder and NyaLauncy's own folder are protected; and nothing is changed while USB is on. Deliberately small: no rename, new folder or file viewer (the XMB does those).
 - **Plugin Manager.** Turns ARK plugins on and off by editing `PLUGINS.TXT`. Only the lines you toggle are rewritten. Comments, unknown lines and line endings are kept, and the old file is backed up to `PLUGINS.BAK` before every save.
 - **USB Connection.** Hold **L+R** for about a second on any screen to mount the PSP storage on your PC. USB stays on while you move around the launcher and is turned off automatically when you launch something or exit. Saving is blocked while USB is on, so the PC and the PSP never write to the storage at the same time. On the USB Connection screen, Nya shows the state: asleep when USB is off, looking around while waiting for the PC, and hauling boxes between the PSP and the PC once linked, with a timer. The PSP cannot see which files the PC copies, so this means "connected", not "copying now".
-- **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars, a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
+- **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars (with time left, and a note when the M2 is not found), the **last played game** (press □ to start it), a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
 - **Nerd Mode.** A calm screen with a big ASCII clock, the date, battery and USB state, and Nya dozing over a book. Hold **SELECT** for a second on any screen, pick it in Settings, or let it start by itself after a chosen idle time. Tap any button **3 times** quickly to leave, so a stray touch does not close it.
 - **System Info.** Live model, firmware, CPU and bus/GPU clocks, free RAM, storage, and battery charge, time left, voltage and temperature. The PSP has no CPU/GPU load counter, so clock speeds are shown instead.
 - **Power.** Open ARK's own launcher (`VBOOT.PBP`, which has its file browser, FTP and Recovery), exit to the XMB, restart the PSP, sleep or shut down. Restart, sleep and shut down ask for a second X press. **Reload NyaLauncy** (restart the launcher after copying a new build) is listed only in Developer Mode.
@@ -101,7 +102,9 @@ Main menu            Settings (△)
 | Everywhere | hold SELECT | Nerd Mode |
 | Main menu | X | Open the selected item |
 | Main menu | △ / START | Shortcut to Settings / Power |
-| Game | X / □ / L R / △ / ← → / O | Play / Pin favorite / Previous, next category / Rescan / Page up/down / Back |
+| Main menu | □ | Start the last played game |
+| Game | X / □ / L R / △ / START / ← → / O | Play / Pin favorite / Previous, next category / Game page / Sort / Page up/down (A-Z: jump by letter) / Back |
+| Game page | X / O | Choose (play, pin, CPU speed, back up, restore, copy, move, read all titles again) / Back |
 | Homebrew | X / △ / O | Launch / Rescan / Back |
 | Files | X / △ / L R / O | Open folder / Actions (copy, cut, paste, delete) / Switch tab / Up one folder, or back |
 | Plugin Manager | X / START / O | Toggle on/off / Save / Back (asks if there are unsaved changes) |
@@ -209,6 +212,7 @@ cd tests
 F="-Wall -Wextra -fsanitize=address,undefined -I.."
 gcc $F test_plugins_core.c ../plugins_core.c -o test_plugins && ./test_plugins
 gcc $F test_config_core.c ../config_core.c -o test_config && ./test_config
+gcc $F test_library_core.c ../library_core.c -o test_library && ./test_library
 gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/to/game.iso
 ```
 
@@ -225,7 +229,7 @@ gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/t
 |---|---|
 | `main.c` | Startup: paths, settings, safe mode, Memory Stick reconnect, auto-start |
 | `home.c` | Main menu, dashboard, tips, Nya the NerdCat, auto-start countdown |
-| `games.c` | Game browser: titles, sorting, recently played, launching ISOs |
+| `games.c` | Game browser and game page: titles, sorting, save backup/restore, copy/move, launching ISOs |
 | `homebrew.c` | Homebrew, PS1 and PSN EBOOTs: titles, types, launching |
 | `files.c` | File manager and save data manager |
 | `settings.c` | Settings screen |
@@ -241,7 +245,8 @@ gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/t
 | `lang.c/.h` | English / Indonesian text (`L("English", "Indonesia")`) |
 | `config.c/.h` | Loading and saving `NYALAUNCY.CFG` |
 | `config_core.c` | Settings and the `NYALAUNCY.CFG` format (host-testable) |
-| `arkset.c` | Game CPU speed in ARK's `SETTINGS.TXT` |
+| `arkset.c` | Game CPU speed (global and per game) in ARK's `SETTINGS.TXT` |
+| `library_core.c/.h` | Title cache `NYALIB.TXT` (host-testable) |
 | `isoinfo_core.c/.h` | Title and disc ID from ISOs and EBOOT.PBPs (host-testable) |
 | `plugins_core.c/.h` | `PLUGINS.TXT` parser/editor (host-testable) |
 | `sctrl.h`, `sctrl_stub.S` | ARK `SystemCtrlForUser` prototypes, constants and import stub |

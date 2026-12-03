@@ -71,6 +71,23 @@ Perubahan plugin baru berlaku setelah PSP dimatikan total lalu dinyalakan lagi
 Jam PSP ter-reset, biasanya karena baterai sempat habis total. Atur ulang
 tanggalnya di setting XMB.
 
+**Cara backup atau memulihkan save sebuah game?**
+Di **Game**, pilih game-nya lalu tekan **△**. Pilih *Backup save*: save-nya
+disalin ke `PSP/SAVEDATA_BACKUP/<ID>_<tanggal-jam>/`. *Pulihkan save dari backup*
+menampilkan daftar backup, terbaru dulu; save yang sekarang di-backup dulu
+sebelum diganti. Game tanpa ID disk (sebagian file CSO/ZSO) tidak bisa
+dicocokkan dengan save-nya.
+
+**Game bisa dipindah antara memori internal dan Memory Stick?**
+Bisa: **△** pada game, lalu *Salin* atau *Pindahkan*. NyaLauncy mengecek ruang
+kosong dan baterai (minimal 20% atau sedang dicas) dulu, dan bisa dibatalkan
+dengan **O**. Salinan dicek ukurannya, dan saat memindahkan, file asli baru
+dihapus setelah pengecekan itu.
+
+**Satu game bisa pakai kecepatan CPU sendiri?**
+Bisa: **△** pada game, lalu *Kecepatan CPU*. Disimpan di `SETTINGS.TXT` ARK
+khusus untuk game itu, jadi tetap berlaku walau game dibuka dari XMB.
+
 **Layar PSP bisa ditampilkan di PC?**
 Bisa, lewat USB dengan plugin RemoteJoyLite. Panduannya ada di
 [MIRRORING.md](MIRRORING.md) (bahasa Inggris). Kalau gambar di PC berhenti waktu

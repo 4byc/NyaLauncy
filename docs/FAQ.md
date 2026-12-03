@@ -70,6 +70,22 @@ power switch for a few seconds). A quick sleep is not enough.
 The PSP's clock reset, usually after the battery ran flat. Set the date again
 in the XMB settings.
 
+**How do I back up or restore a game's saves?**
+In **Game**, select the game and press **△**. Choose *Back up saves*: they are
+copied to `PSP/SAVEDATA_BACKUP/<ID>_<date-time>/`. *Restore saves from a backup*
+lists the backups, newest first; your current saves are backed up before they
+are replaced. Games without a disc ID (some CSO/ZSO files) cannot be matched to
+their saves.
+
+**Can I move a game between internal storage and the Memory Stick?**
+Yes: **△** on the game, then *Copy* or *Move*. NyaLauncy checks free space and
+battery (at least 20% or charging) first, and you can cancel with **O**. The
+copy is checked by size, and a move deletes the original only after that check.
+
+**Can one game run at a different CPU speed?**
+Yes: **△** on the game, then *CPU speed*. It is saved in ARK's `SETTINGS.TXT`
+for that game only, so it also applies when you start the game from the XMB.
+
 **Can I show the PSP screen on my PC?**
 Yes, over USB with the RemoteJoyLite plugin. See [MIRRORING.md](MIRRORING.md).
 
