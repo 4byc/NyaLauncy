@@ -153,7 +153,8 @@ static void draw_continue(void) {
     if (s) printf(L("Played %dx, last on %04d-%02d-%02d", "Dimainkan %dx, terakhir %04d-%02d-%02d"),
                   s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
     pspDebugScreenSetXY(x, y + 3);
-    printf("%-45.45s", path);
+    printf("%-45.45s", !strncmp(path, "ef0", 3) ? L("Internal storage", "Penyimpanan internal")
+                                                  : L("Memory Stick", "Memory Stick"));
     pspDebugScreenSetXY(x, y + 5);
     ui_color(COL_ACCENT2, COL_BG); printf("[]");
     ui_color(COL_TEXT, COL_BG);    printf(L(" Continue", " Lanjutkan"));
