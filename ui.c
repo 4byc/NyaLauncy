@@ -101,9 +101,17 @@ unsigned int ui_read_pressed(void) {
     // PRXshot's L+R+START do not switch USB on, even when the plugin hides
     // START from us. Another button held with L+R cancels it. While L+R are
     // held, other presses are swallowed, so START does not open the Power menu.
+    // A plugin can also hide its whole combo button (PRXshot's SELECT), so a
+    // pause of the launcher while L+R are held also cancels it: that pause
+    // is the plugin saving a screenshot, and switching USB on in the middle
+    // of that write can hang the PSP.
     static int combo_frames = 0, combo_done = 0;
+    static SceInt64 last_us = 0;
+    SceInt64 now_us = sceKernelGetSystemTimeWide();
+    int stalled = last_us && now_us - last_us > 150000;    // more than ~9 frames
+    last_us = now_us;
     if ((pad.Buttons & USB_COMBO) == USB_COMBO) {
-        if (pad.Buttons & 0xFFFF & ~USB_COMBO) combo_done = 1;
+        if ((pad.Buttons & 0xFFFF & ~USB_COMBO) || stalled) combo_done = 1;
         if (!combo_done && ++combo_frames >= USB_HOLD_FRAMES) {
             combo_done = 1;
             usb_toggle();
@@ -242,7 +250,7 @@ void ui_note_silent(UiNote note) {
 }
 
 void ui_note(UiNote note) {
-    static const u32 colors[] = { COL_TEXT, COL_DIM, COL_GOOD, COL_WARN, COL_BAD };
+    const u32 colors[] = { COL_TEXT, COL_DIM, COL_GOOD, COL_WARN, COL_BAD };
     if (note.kind == NOTE_WARN || note.kind == NOTE_ERROR) {
         if (note.text != last_alert) sound_play(SND_ERROR);
         last_alert = note.text;
@@ -337,8 +345,24 @@ void ui_marquee(int x, int y, int width, const char *text, int offset) {
     printf("%s", out);
 }
 
+// A section title with a rule after it:  -- Saves -------------------
 void ui_section(const char *name) {
-    ui_color(COL_ACCENT2, COL_BG);
-    printf("%s\n", name);
+    int x = pspDebugScreenGetX();
+    ui_color(COL_LINE, COL_BG);   printf("-- ");
+    ui_color(COL_ACCENT2, COL_BG); printf("%s ", name);
+    int used = x + 3 + (int)strlen(name) + 1;
+    ui_color(COL_LINE, COL_BG);
+    for (int i = used; i < COLS - 2; i++) printf("-");
+    printf("\n");
     normal();
 }
+
+// Classic is the original purple and pink. The names are shown as they are
+// in both languages.
+const UiTheme ui_themes[THEME_COUNT] = {
+    //  name        bg          sel         text        dim         line        title       accent      accent2     good        warn        bad
+    { "Classic",  0x00201018, 0x00702858, 0x00F0F0F0, 0x00A09090, 0x00704860, 0x00FFFFFF, 0x00B469FF, 0x00FFD060, 0x0070E070, 0x0040D0FF, 0x005050FF },
+    { "Midnight", 0x00301A0A, 0x00704020, 0x00F0F0F0, 0x00A09080, 0x00604020, 0x00FFFFFF, 0x00FFC040, 0x0060E0FF, 0x0070E070, 0x0040D0FF, 0x005050FF },
+    { "Sakura",   0x00281830, 0x00704090, 0x00F8F0F8, 0x00B0A0B0, 0x00705080, 0x00FFFFFF, 0x00D0A0FF, 0x00F0E0FF, 0x0090E0A0, 0x0060D0FF, 0x006060FF },
+    { "Matrix",   0x00000800, 0x00004000, 0x0080FF80, 0x00309030, 0x00205020, 0x00C0FFC0, 0x0040FF40, 0x00FFFF60, 0x0040FF40, 0x0040FFFF, 0x004040FF },
+};

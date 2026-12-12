@@ -40,4 +40,22 @@ int pc_serialize(const PluginFile *f, char *out, int cap);
 // 1 if `s` is a disc ID used as a runlevel, e.g. ULUS10512 (4 capitals, 5 digits).
 int pc_is_game_id(const char *s);
 
+// ---- per-game plugins (a disc ID as the runlevel) ----
+
+// Index of the entry with this runlevel (any case) and path, or -1.
+int pc_find(const PluginEntry *e, int n, const char *runlevel, const char *path);
+
+// 1 if `path` is already on for every game (runlevel game, umd or always).
+int pc_on_for_all_games(const PluginEntry *e, int n, const char *path);
+
+// Plugins that can run in a game: each path listed with runlevel game, umd,
+// always or a disc ID, once, in file order. Returns the count; out[] points
+// into e[].path.
+int pc_game_plugins(const PluginEntry *e, int n, const char **out, int max);
+
+// Turns `path` on or off for `runlevel`: its line is rewritten, or
+// "<runlevel>, <path>, on" is added. Turning off a missing line does nothing.
+// Returns 0, or -1 if the file is full.
+int pc_set(PluginFile *f, const char *runlevel, const char *path, int on);
+
 #endif

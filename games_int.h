@@ -17,13 +17,15 @@ typedef struct {
     int  recent;            // position in the recent list, or -1
     int  fav;               // pinned
     unsigned long long size;    // bytes
+    unsigned int added;     // when the file was put on the storage (lib_stamp)
+    int  dup;               // same disc ID and title as a game listed before it
 } Game;
 
 #define USB_ON_NOTE NOTE(NOTE_WARN, L("USB is on: turn it off first (hold L+R).", "USB menyala: matikan dulu (tahan L+R)."))
 
 // ---- saves.c ----
 #define MAX_SAVES 8
-typedef struct { char name[40]; int internal; int date; } SaveInfo;
+typedef struct { char name[40]; int internal; int date; char size[12]; } SaveInfo;
 
 // Save folders that start with the game's disc ID, on both storages.
 int find_saves(const char *id, SaveInfo *out, int max, int *total);
@@ -36,11 +38,18 @@ UiNote restore_screen(const Game *g);
 void size_str(unsigned long long bytes, char *out, int cap);
 int ask(const char *title, const char *line1, const char *line2, const char *warn, const char *yes);
 int ms_ok(void);            // the real Memory Stick is there (not ef0 redirected)
+// Clears the screen for a backup, restore or delete with live progress
+// (see work.h for kind).
+void save_progress_begin(const char *title, const char *label, int kind);
 
 // ---- transfer.c ----
 // Copies (or moves, when `move`) the game to the other storage, into the
 // same ISO sub-folder. Returns a note; *changed is set when the list must
 // be rescanned.
 UiNote transfer_game(const Game *g, int move, int *changed);
+
+// ---- gameplug.c ----
+// Turns plugins on or off for this game only (disc ID lines in PLUGINS.TXT).
+UiNote game_plugins_screen(const Game *g);
 
 #endif

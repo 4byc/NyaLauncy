@@ -11,6 +11,10 @@ typedef int (*iso_read_fn)(void *ctx, unsigned int offset, void *buf, unsigned i
 // image is not a plain ISO or has no readable PARAM.SFO.
 int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id, int id_cap);
 
+// Reads one string from the ISO's PARAM.SFO, e.g. "DISC_VERSION".
+// Returns 0 on success, <0 if missing or not a plain ISO.
+int iso_get_string(iso_read_fn rd, void *ctx, const char *key, char *out, int cap);
+
 // Reads TITLE and CATEGORY (e.g. "MG" homebrew, "ME" PS1, "EG" PSN) from the
 // PARAM.SFO inside an EBOOT.PBP. Either output may be NULL.
 // Returns 0 on success, <0 if it is not a PBP or has no PARAM.SFO.

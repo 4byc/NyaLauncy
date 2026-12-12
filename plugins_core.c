@@ -2,6 +2,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
+#include <strings.h>
 
 int pc_load(PluginFile *f, const char *buf, int len) {
     memset(f, 0, sizeof(*f));
@@ -96,4 +97,46 @@ int pc_is_game_id(const char *s) {
     for (int i = 0; i < 4; i++) if (s[i] < 'A' || s[i] > 'Z') return 0;
     for (int i = 4; i < 9; i++) if (s[i] < '0' || s[i] > '9') return 0;
     return 1;
+}
+
+int pc_find(const PluginEntry *e, int n, const char *runlevel, const char *path) {
+    for (int i = 0; i < n; i++)
+        if (!strcasecmp(e[i].runlevel, runlevel) && !strcmp(e[i].path, path)) return i;
+    return -1;
+}
+
+static int game_runlevel(const char *r) {
+    return !strcasecmp(r, "game") || !strcasecmp(r, "umd") || !strcasecmp(r, "always");
+}
+
+int pc_on_for_all_games(const PluginEntry *e, int n, const char *path) {
+    for (int i = 0; i < n; i++)
+        if (e[i].enabled && game_runlevel(e[i].runlevel) && !strcmp(e[i].path, path)) return 1;
+    return 0;
+}
+
+int pc_game_plugins(const PluginEntry *e, int n, const char **out, int max) {
+    int count = 0;
+    for (int i = 0; i < n && count < max; i++) {
+        if (!game_runlevel(e[i].runlevel) && !pc_is_game_id(e[i].runlevel)) continue;
+        int seen = 0;
+        for (int k = 0; k < count && !seen; k++) seen = !strcmp(out[k], e[i].path);
+        if (!seen) out[count++] = e[i].path;
+    }
+    return count;
+}
+
+int pc_set(PluginFile *f, const char *runlevel, const char *path, int on) {
+    static PluginEntry tmp[PC_MAX_LINES];
+    int n = pc_parse(f, tmp, PC_MAX_LINES);
+    int i = pc_find(tmp, n, runlevel, path);
+    if (i >= 0) {
+        tmp[i].enabled = on;
+        pc_apply(f, &tmp[i]);
+        return 0;
+    }
+    if (!on) return 0;
+    if (f->line_count >= PC_MAX_LINES) return -1;
+    snprintf(f->lines[f->line_count++], PC_LINE_LEN, "%s, %s, on", runlevel, path);
+    return 0;
 }

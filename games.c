@@ -31,6 +31,7 @@
 #define LIST_ROWS (UI_LIST_ROWS - 2)    // rows 7..26, under the category line
 
 #include "games_int.h"
+#include "work.h"
 
 static Game games[MAX_GAMES];
 static int game_count;
@@ -56,11 +57,11 @@ static const char *cat_name(int c) {
 
 static int in_cat(const Game *g, int c) {
     switch (c) {
-    case CAT_ALL: return 1;
-    case CAT_FAV: return g->fav;
+    case CAT_ALL: return !g->dup;                   // a second copy shows under its storage only
+    case CAT_FAV: return g->fav && !g->dup;
     case CAT_INT: return g->internal;
     case CAT_MS:  return !g->internal;
-    default:      return !strcasecmp(g->folder, folders[c - CAT_FIXED]);
+    default:      return !g->dup && !strcasecmp(g->folder, folders[c - CAT_FIXED]);
     }
 }
 
@@ -192,6 +193,8 @@ static void scan_dir(const char *dir, const char *folder, int internal, int with
             if (folder) snprintf(g->folder, sizeof(g->folder), "%s", folder);
             g->internal = internal;
             g->size = (unsigned long long)ent.d_stat.st_size;
+            const ScePspDateTime *c = &ent.d_stat.sce_st_ctime;
+            g->added = lib_stamp(c->year, c->month, c->day, c->hour, c->minute, c->second);
             g->recent = recent_index(g->path);
             g->fav = fav_index(g->path) >= 0;
             if (with_titles) cached_title(g, &ent.d_stat);
@@ -203,13 +206,14 @@ static void scan_dir(const char *dir, const char *folder, int internal, int with
 
 // Sort orders, changed with START. SORT_SMART: favorites first (A-Z), then
 // recently played (newest first), then A-Z.
-enum { SORT_SMART, SORT_NAME, SORT_SIZE, SORT_COUNT };
+enum { SORT_SMART, SORT_NAME, SORT_SIZE, SORT_ADDED, SORT_COUNT };
 static int sort_mode = SORT_SMART;
 
 static const char *sort_name(void) {
     switch (sort_mode) {
     case SORT_NAME: return "A-Z";
     case SORT_SIZE: return L("size", "ukuran");
+    case SORT_ADDED: return L("newest", "terbaru");
     default:        return L("pinned+recent", "pin+terakhir");
     }
 }
@@ -217,6 +221,10 @@ static const char *sort_name(void) {
 static int game_cmp(const void *a, const void *b) {
     const Game *x = a, *y = b;
     if (sort_mode == SORT_NAME) return strcasecmp(x->name, y->name);
+    if (sort_mode == SORT_ADDED) {
+        if (x->added != y->added) return x->added < y->added ? 1 : -1;  // newest first
+        return strcasecmp(x->name, y->name);
+    }
     if (sort_mode == SORT_SIZE) {
         if (x->size != y->size) return x->size < y->size ? 1 : -1;     // biggest first
         return strcasecmp(x->name, y->name);
@@ -242,6 +250,14 @@ static void scan_games(int with_titles) {
         if (game_count < MAX_GAMES) lib_prune(&lib, found, game_count);
         lib_save();
     }
+    // The same game twice (same disc ID and title, e.g. as ISO and CSO, or on
+    // both storages) is listed once in All, Favorites and the folders; the
+    // internal copy wins, since ef0 is scanned first.
+    for (int i = 0; i < game_count; i++)
+        for (int k = 0; k < i && !games[i].dup; k++)
+            if (games[i].id[0] && !games[k].dup && !strcmp(games[i].id, games[k].id)
+                && !strcmp(games[i].name, games[k].name))
+                games[i].dup = 1;
     if (with_titles) qsort(games, game_count, sizeof(Game), game_cmp);
     if (cat >= cat_count()) cat = CAT_ALL;
 }
@@ -393,7 +409,7 @@ static int letter_jump(UiList *list, int dir) {
 
 // ---------- game page (Triangle) ----------
 enum { PAGE_BACK, PAGE_PLAY, PAGE_PIN, PAGE_RESCAN, PAGE_CHANGED };
-enum { IT_PLAY, IT_PIN, IT_CPU, IT_BACKUP, IT_RESTORE, IT_COPY, IT_MOVE, IT_RESCAN, IT_COUNT };
+enum { IT_PLAY, IT_PIN, IT_CPU, IT_PLUGINS, IT_BACKUP, IT_RESTORE, IT_COPY, IT_MOVE, IT_RESCAN, IT_COUNT };
 
 static const int cpu_steps[] = { 0, 222, 266, 300, 333 };
 
@@ -404,6 +420,12 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
     int total_saves = 0;
     int n_saves = find_saves(g->id, saves, MAX_SAVES, &total_saves);
     int has_id = g->id[0] != 0;
+    char version[16] = "";
+    SceUID vfd = sceIoOpen(g->path, PSP_O_RDONLY, 0);
+    if (vfd >= 0) {
+        if (iso_get_string(psp_read, &vfd, "DISC_VERSION", version, sizeof(version)) < 0) version[0] = '\0';
+        sceIoClose(vfd);
+    }
     int cpu = has_id ? arkset_get_game_clock(g->id) : -1;
     UiList list = { 0, 0 };
     UiNote note = NO_NOTE;
@@ -432,15 +454,19 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
                     else { cpu = next; note = NOTE(NOTE_OK, L("Saved. Used the next time this game starts.", "Tersimpan. Dipakai saat game ini dimulai lagi.")); }
                 }
                 break;
+            case IT_PLUGINS:
+                note = game_plugins_screen(g);
+                break;
             case IT_BACKUP:
                 if (!has_id || total_saves == 0) { note = NOTE(NOTE_INFO, L("No saves to back up.", "Tidak ada save untuk di-backup.")); break; }
                 if (usb_is_on()) { note = USB_ON_NOTE; break; }
                 {
-                    ui_note(NOTE(NOTE_INFO, L("Backing up...", "Mem-backup...")));
+                    save_progress_begin(L("Back up saves", "Backup save"), L("Backing up", "Mem-backup"), WORK_COPY);
                     int r = backup_saves(g->id);
                     static char msg[80];
                     if (r < 0) note = NOTE(NOTE_ERROR, L("Backup failed.", "Backup gagal."));
                     else { snprintf(msg, sizeof(msg), r == 1 ? L("Backed up 1 save folder.", "1 folder save di-backup.") : L("Backed up %d save folders.", "%d folder save di-backup."), r); note = NOTE(NOTE_OK, msg); }
+                    work_done(note);
                 }
                 break;
             case IT_RESTORE:
@@ -468,9 +494,9 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             ui_color(COL_DIM, COL_BG);
             char size[16];
             size_str(g->size, size, sizeof(size));
-            printf(" %-10s %s%s%s   %s\n", g->id[0] ? g->id : "---",
+            printf(" %-10s %s%s%s   %s%s%s\n", g->id[0] ? g->id : "---",
                    g->internal ? L("Internal storage", "Memori internal") : "Memory Stick",
-                   g->folder[0] ? " / " : "", g->folder, size);
+                   g->folder[0] ? " / " : "", g->folder, size, version[0] ? "   v" : "", version);
             const PlayStat *s = stats_find(g->path);
             ui_color(COL_TEXT, COL_BG);
             if (s && s->last > 0)
@@ -490,8 +516,8 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             for (int i = 0; i < n_saves && i < 5; i++) {
                 ui_color(COL_TEXT, COL_BG); printf("  %-28s", saves[i].name);
                 ui_color(COL_DIM, COL_BG);
-                printf("%-5s %04d-%02d-%02d\n", saves[i].internal ? "INT" : "MS",
-                       saves[i].date / 10000, saves[i].date / 100 % 100, saves[i].date % 100);
+                printf("%-5s %04d-%02d-%02d  %s\n", saves[i].internal ? "INT" : "MS",
+                       saves[i].date / 10000, saves[i].date / 100 % 100, saves[i].date % 100, saves[i].size);
             }
             if (total_saves > 5) {
                 ui_color(COL_DIM, COL_BG);
@@ -506,6 +532,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             ui_item(list.sel == IT_PLAY, "%s", L("Play", "Main"));
             ui_item(list.sel == IT_PIN, "%s", g->fav ? L("Unpin from the top", "Lepas dari atas") : L("Pin to the top", "Sematkan di atas"));
             ui_item(list.sel == IT_CPU, L("CPU speed for this game: %s", "Kecepatan CPU game ini: %s"), cpu_label);
+            ui_item(list.sel == IT_PLUGINS, "%s", L("Plugins for this game", "Plugin untuk game ini"));
             ui_item(list.sel == IT_BACKUP, "%s", L("Back up saves", "Backup save"));
             ui_item(list.sel == IT_RESTORE, "%s", L("Restore saves from a backup", "Pulihkan save dari backup"));
             ui_item(list.sel == IT_COPY, L("Copy to %s", "Salin ke %s"), other);
@@ -569,6 +596,7 @@ void games_screen(void) {
             note = NOTE(NOTE_INFO, sort_mode == SORT_NAME
                 ? L("Sorted A-Z. Left/Right jump by letter.", "Urut A-Z. Kiri/Kanan lompat per huruf.")
                 : sort_mode == SORT_SIZE ? L("Sorted by size, biggest first.", "Urut ukuran, terbesar dulu.")
+                : sort_mode == SORT_ADDED ? L("Newest added first.", "Yang terbaru ditambahkan dulu.")
                                          : L("Pinned, then recent, then A-Z.", "Pin, lalu terakhir, lalu A-Z."));
             dirty = 1;
         }

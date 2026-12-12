@@ -87,7 +87,9 @@ int pbp_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *ca
     return found ? 0 : -5;
 }
 
-int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id, int id_cap) {
+// Reads PSP_GAME/PARAM.SFO of a plain ISO into a static buffer.
+// Returns its size, or <0 if it is not a plain ISO or has no PARAM.SFO.
+static int iso_read_sfo(iso_read_fn rd, void *ctx, unsigned char **out) {
     unsigned char pvd[SECTOR];
     if (rd(ctx, 16 * SECTOR, pvd, SECTOR) != SECTOR) return -1;
     if (pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5) != 0) return -2;    // not ISO 9660
@@ -100,7 +102,22 @@ int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id
     static unsigned char sfo[SFO_BUF];
     if (sfo_size > SFO_BUF) sfo_size = SFO_BUF;
     if (rd(ctx, sfo_lba * SECTOR, sfo, sfo_size) != (int)sfo_size) return -5;
+    *out = sfo;
+    return (int)sfo_size;
+}
 
+int iso_get_string(iso_read_fn rd, void *ctx, const char *key, char *out, int cap) {
+    unsigned char *sfo;
+    int size = iso_read_sfo(rd, ctx, &sfo);
+    if (size < 0) return size;
+    return sfo_get_string(sfo, size, key, out, cap) == 0 ? 0 : -6;
+}
+
+int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id, int id_cap) {
+    unsigned char *sfo;
+    int r = iso_read_sfo(rd, ctx, &sfo);
+    if (r < 0) return r;
+    unsigned int sfo_size = (unsigned int)r;
     int ok = 0;
     if (title && sfo_get_string(sfo, sfo_size, "TITLE", title, title_cap) == 0) ok = 1;
     if (id) { if (sfo_get_string(sfo, sfo_size, "DISC_ID", id, id_cap) < 0) id[0] = '\0'; }

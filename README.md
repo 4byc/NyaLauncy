@@ -45,7 +45,7 @@ animated mascot with opinions.
 
 ## Features
 
-- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. START switches the **sort** between that order, A-Z (Left/Right jump by letter) and size. Below the list: disc ID, file, and **play statistics** (times played, last played). Titles are kept in a small cache (`NYALIB.TXT`), so the list opens fast and only new or changed ISOs are read again. Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
+- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. START switches the **sort** between that order, A-Z (Left/Right jump by letter), size and newest added. The same game twice (same disc ID and title) is listed once; the second copy still shows under its storage category. Below the list: disc ID, file, and **play statistics** (times played, last played). Titles are kept in a small cache (`NYALIB.TXT`), so the list opens fast and only new or changed ISOs are read again. Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
 - **Game page.** Press △ on a game for its details and saves, plus: play, pin, **CPU speed for this game only** (a per-game line in ARK's `SETTINGS.TXT`, so it also works from the XMB), **back up its saves** (to `PSP/SAVEDATA_BACKUP/<ID>_<date-time>/`), **restore** a backup (the current saves are backed up first), and **copy or move** the game between internal storage and the Memory Stick. Copying checks free space and battery, can be cancelled with O, and is checked by size; a move deletes the original only after that check.
 - **Homebrew & PS1.** Lists every `EBOOT.PBP` under `PSP/GAME/` with its real title, sorted A-Z and tagged `PS1` or `PSN` when it is one. Homebrew, PS1 (POPS) and PSN games are each launched the way ARK's own launcher does it.
 - **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move (cut and paste) and delete files and folders; copy a save to the other storage as a backup, or delete it. Save data shows each game's real title and size. Deleting always asks again; nothing is ever overwritten; the `PSP` folder and its system folders, ARK's folder and NyaLauncy's own folder are protected; and nothing is changed while USB is on. Deliberately small: no rename, new folder or file viewer (the XMB does those).
@@ -213,6 +213,7 @@ F="-Wall -Wextra -fsanitize=address,undefined -I.."
 gcc $F test_plugins_core.c ../plugins_core.c -o test_plugins && ./test_plugins
 gcc $F test_config_core.c ../config_core.c -o test_config && ./test_config
 gcc $F test_library_core.c ../library_core.c -o test_library && ./test_library
+gcc $F test_crc32_core.c ../crc32_core.c -o test_crc32 && ./test_crc32
 gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/to/game.iso
 ```
 
@@ -231,7 +232,9 @@ gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/t
 | `home.c` | Main menu, dashboard, tips, Nya the NerdCat, auto-start countdown |
 | `games.c` | Game browser and game page: titles, sorting, title cache, launching ISOs |
 | `saves.c` | Game page: save backup and restore |
-| `transfer.c` | Game page: copy or move a game to the other storage |
+| `transfer.c` | Game page: copy or move a game to the other storage, checked by CRC |
+| `gameplug.c` | Game page: plugins for one game (disc ID lines in `PLUGINS.TXT`) |
+| `crc32_core.c/.h` | CRC-32 for checking copies (host-testable) |
 | `homebrew.c` | Homebrew, PS1 and PSN EBOOTs: titles, types, launching |
 | `files.c` | File manager and save data manager |
 | `settings.c` | Settings screen |
@@ -277,4 +280,4 @@ gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/t
 
 ## Credits
 
-NyaLauncy builds on the PSP homebrew community's work: [pspdev](https://github.com/pspdev) for the toolchain, the [ARK-4](https://github.com/PSP-Archive/ARK-4) and [ARK-5](https://github.com/PSP-Arkfive/ARK-5) teams for the custom firmware and the code NyaLauncy adapts, and [psp5](https://github.com/08Weber/psp5), iR Shell, OneShell and MoonShell for ideas. See **[CREDITS.md](CREDITS.md)** for exactly what came from where.
+NyaLauncy builds on the PSP homebrew community's work: [pspdev](https://github.com/pspdev) for the toolchain, the [ARK-4](https://github.com/PSP-Archive/ARK-4) and [ARK-5](https://github.com/PSP-Arkfive/ARK-5) teams for the custom firmware and the code NyaLauncy adapts, and [psp5](https://github.com/08Weber/psp5) and its fork [PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE), iR Shell, OneShell and MoonShell for ideas. See **[CREDITS.md](CREDITS.md)** for exactly what came from where.

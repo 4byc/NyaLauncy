@@ -18,20 +18,53 @@
 #include "fsutil.h"
 #include "app.h"
 #include "games_int.h"
+#include "crc32_core.h"
+#include "work.h"
 
 #define printf pspDebugScreenPrintf
 #define COPY_BUF_SIZE (256 * 1024)     // allocated only while a copy runs
 
-static void draw_copy_progress(unsigned long long done, unsigned long long total) {
+static void draw_progress(const char *label, unsigned long long done, unsigned long long total) {
     int pct = total ? (int)(done * 100 / total) : 0;
     char s[32];
     snprintf(s, sizeof(s), "%u / %u MB", (unsigned)(done >> 20), (unsigned)(total >> 20));
-    ui_bar(2, 10, L("Copying", "Menyalin"), pct, s, 1);
+    work_bar(label, pct, s);
 }
 
-// Copies src to dst through dst.part with a progress bar; O cancels.
-// Returns 0, 1 if cancelled, <0 on error. A failed or cancelled copy leaves
-// no file behind.
+static int cancel_pressed(void) {
+    SceCtrlData pad;
+    sceCtrlPeekBufferPositive(&pad, 1);
+    return (pad.Buttons & PSP_CTRL_CIRCLE) != 0;
+}
+
+// Reads path back and compares its CRC with want. Returns 0 if it
+// matches, 1 if cancelled, <0 on a read error or a mismatch.
+static int check_copy(const char *path, unsigned char *buf, unsigned long long total, unsigned int want) {
+    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+    if (fd < 0) return -10;
+    unsigned int crc = 0;
+    unsigned long long done = 0;
+    int r = 0, step = 0, n;
+    work_kind(WORK_CHECK);
+    while ((n = sceIoRead(fd, buf, COPY_BUF_SIZE)) > 0) {
+        crc = crc32_update(crc, buf, n);
+        done += n;
+        work_tick();
+        if (++step % 8 == 0) {
+            draw_progress(L("Checking", "Mengecek"), done, total);
+            if (cancel_pressed()) { r = 1; break; }
+        }
+    }
+    if (n < 0) r = -10;
+    sceIoClose(fd);
+    if (r == 0 && (done != total || crc != want)) r = -9;
+    return r;
+}
+
+// Copies src to dst through dst.part with a progress bar; O cancels. The
+// copy is then read back and its CRC compared with the original's.
+// Returns 0, 1 if cancelled, <0 on error (-9: the copy does not match).
+// A failed or cancelled copy leaves no file behind.
 static int copy_with_progress(const char *src, const char *dst, unsigned long long total) {
     char part[PATH_LEN + 8];
     snprintf(part, sizeof(part), "%s.part", dst);
@@ -40,21 +73,21 @@ static int copy_with_progress(const char *src, const char *dst, unsigned long lo
     SceUID out = sceIoOpen(part, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
     if (out < 0) { sceIoClose(in); return -2; }
     unsigned char *copy_buf = memalign(64, COPY_BUF_SIZE);
-    if (!copy_buf) { sceIoClose(in); sceIoClose(out); sceIoRemove(part); return -6; }
+    if (!copy_buf) { sceIoClose(in); sceIoClose(out); sceIoRemove(part); return -8; }
     unsigned long long done = 0;
+    unsigned int crc = 0;
     int r = 0, step = 0, n;
     while ((n = sceIoRead(in, copy_buf, COPY_BUF_SIZE)) > 0) {
+        crc = crc32_update(crc, copy_buf, n);
         if (sceIoWrite(out, copy_buf, n) != n) { r = -3; break; }
         done += n;
+        work_tick();
         if (++step % 8 == 0) {
-            draw_copy_progress(done, total);
-            SceCtrlData pad;
-            sceCtrlPeekBufferPositive(&pad, 1);
-            if (pad.Buttons & PSP_CTRL_CIRCLE) { r = 1; break; }
+            draw_progress(L("Copying", "Menyalin"), done, total);
+            if (cancel_pressed()) { r = 1; break; }
         }
     }
     if (n < 0) r = -4;
-    free(copy_buf);
     sceIoClose(in);
     sceIoClose(out);
     if (r == 0 && done != total) r = -5;                // short copy: never keep it
@@ -63,9 +96,11 @@ static int copy_with_progress(const char *src, const char *dst, unsigned long lo
         memset(&st, 0, sizeof(st));
         if (sceIoGetstat(part, &st) < 0 || (unsigned long long)st.st_size != total) r = -6;
     }
+    if (r == 0) r = check_copy(part, copy_buf, total, crc);
+    free(copy_buf);
     if (r == 0 && sceIoRename(part, dst) < 0) r = -7;
     if (r != 0) sceIoRemove(part);
-    else draw_copy_progress(done, total);
+    else draw_progress(L("Checked", "Dicek"), done, total);
     return r;
 }
 
@@ -109,25 +144,25 @@ UiNote transfer_game(const Game *g, int move, int *changed) {
     if (!ask(title, line, g->name,
              move ? L("The original is deleted only after the copy is checked.",
                       "File asli dihapus hanya setelah salinan dicek.")
-                  : L("The copy is checked by size when it is done.", "Salinan dicek ukurannya setelah selesai."),
+                  : L("The copy is read back and checked when it is done.", "Salinan dibaca ulang dan dicek setelah selesai."),
              move ? L("move", "pindah") : L("copy", "salin")))
         return NO_NOTE;
 
-    ui_header(title);
-    ui_color(COL_ACCENT2, COL_BG); printf(" %.60s\n", g->name);
-    ui_color(COL_DIM, COL_BG);     printf(" -> %.60s\n", dst);
+    work_begin(title, g->name, WORK_COPY, g->internal ? "INT" : "MS", g->internal ? "MS" : "INT");
     ui_footer(L("O cancel   (keep the PSP on)", "O batal   (jangan matikan PSP)"));
     int r = copy_with_progress(g->path, dst, g->size);
-    if (r == 1) return NOTE(NOTE_INFO, L("Cancelled. Nothing was changed.", "Dibatalkan. Tidak ada yang berubah."));
+    if (r == 1) return work_done(NOTE(NOTE_INFO, L("Cancelled. Nothing was changed.", "Dibatalkan. Tidak ada yang berubah.")));
+    if (r == -9) return work_done(NOTE(NOTE_ERROR, L("Copy did not match the original; removed. Original is safe.",
+                                                     "Salinan beda dengan aslinya, dihapus. File asli aman.")));
     if (r < 0) {
         static char msg[96];
         snprintf(msg, sizeof(msg), L("Copy failed (%d). Check the M2 and free space. The original is untouched.", "Gagal menyalin (%d). Cek M2 dan ruang kosong. File asli aman."), r);
-        return NOTE(NOTE_ERROR, msg);
+        return work_done(NOTE(NOTE_ERROR, msg));
     }
     *changed = 1;
-    if (!move) return NOTE(NOTE_OK, L("Copied and checked.", "Tersalin dan sudah dicek."));
+    if (!move) return work_done(NOTE(NOTE_OK, L("Copied and checked.", "Tersalin dan sudah dicek.")));
     if (sceIoRemove(g->path) < 0)
-        return NOTE(NOTE_WARN, L("Copied, but the original could not be deleted. Delete it in Files.", "Tersalin, tapi file asli gagal dihapus. Hapus lewat Files."));
+        return work_done(NOTE(NOTE_WARN, L("Copied, but the original could not be deleted. Delete it in Files.", "Tersalin, tapi file asli gagal dihapus. Hapus lewat Files.")));
     if (cfg_rename_path(g->path, dst) > 0) cfg_save();     // keep recent, pin and play count
-    return NOTE(NOTE_OK, L("Moved and checked.", "Dipindah dan sudah dicek."));
+    return work_done(NOTE(NOTE_OK, L("Moved and checked.", "Dipindah dan sudah dicek.")));
 }

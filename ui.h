@@ -3,20 +3,29 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.44"
+#define NYA_VERSION "v0.49"
 
-// Theme colors (0x00BBGGRR)
-#define COL_BG      0x00201018   // deep purple background
-#define COL_SEL     0x00702858   // selected row
-#define COL_TEXT    0x00F0F0F0
-#define COL_DIM     0x00A09090
-#define COL_LINE    0x00704860
-#define COL_TITLE   0x00FFFFFF
-#define COL_ACCENT  0x00B469FF   // pink
-#define COL_ACCENT2 0x00FFD060   // light blue
-#define COL_GOOD    0x0070E070
-#define COL_WARN    0x0040D0FF
-#define COL_BAD     0x005050FF
+// Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
+// saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.
+typedef struct {
+    const char *name;
+    u32 bg, sel, text, dim, line, title, accent, accent2, good, warn, bad;
+} UiTheme;
+#define THEME_COUNT 4
+extern const UiTheme ui_themes[THEME_COUNT];
+extern int g_theme;                      // config_core.c
+#define UI_THEME    (ui_themes[g_theme >= 0 && g_theme < THEME_COUNT ? g_theme : 0])
+#define COL_BG      (UI_THEME.bg)        // background
+#define COL_SEL     (UI_THEME.sel)       // selected row
+#define COL_TEXT    (UI_THEME.text)
+#define COL_DIM     (UI_THEME.dim)
+#define COL_LINE    (UI_THEME.line)
+#define COL_TITLE   (UI_THEME.title)
+#define COL_ACCENT  (UI_THEME.accent)    // Nya and highlights
+#define COL_ACCENT2 (UI_THEME.accent2)   // titles and values
+#define COL_GOOD    (UI_THEME.good)
+#define COL_WARN    (UI_THEME.warn)
+#define COL_BAD     (UI_THEME.bad)
 
 // Extra bit returned by ui_read_pressed() when the screen must be redrawn
 // (for example after the global L+R USB toggle).

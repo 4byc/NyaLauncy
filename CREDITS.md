@@ -22,6 +22,7 @@ NyaLauncy stands on the work of the PSP homebrew community. Thank you all.
 | Launcher | Idea |
 |---|---|
 | [psp5](https://github.com/08Weber/psp5) by 08Weber | Safe start after a crashed launch, booting into the launcher as ARK's `VBOOT.PBP` (keeping ARK's menu as `VBOOT_ARKMENU.PBP`), the PSP Go storage handling. |
+| [PSP5 REMAKE](https://github.com/medhatk/PSP5-REMAKE) by medhatk (a psp5 fork) | Showing the same game only once when it is there twice, the game version and save folder sizes on the game page, and sorting by the newest added game. Only ideas were taken, no code. Thank you! |
 | [iR Shell](https://www.gamebrew.org/wiki/IRShell_PSP) | A launcher that replaces the XMB, CPU speed choice. |
 | [OneShell](https://www.gamebrew.org/wiki/OneShell_PSP) | A recovery mode entered by holding a button at start. |
 | [MoonShell PSP](https://psp-archive.github.io/apps/MoonShell_PSP.html) | Proof that a PSP shell can have character. |

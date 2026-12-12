@@ -20,6 +20,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "fsutil.h"
+#include "work.h"
 #include "isoinfo_core.h"
 
 #define printf pspDebugScreenPrintf
@@ -169,16 +170,16 @@ static void rescan(void) {
 
 // ---------- operations ----------
 static void progress(const char *path) {
-    pspDebugScreenSetXY(1, UI_ROW_DETAIL);
-    ui_color(COL_DIM, COL_BG);
-    printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, path);
+    work_file(path);
 }
 
-static void busy(const char *what) {
-    ui_header(L("Files", "File"));
-    ui_color(COL_TEXT, COL_BG);
-    printf("%s\n", what);
-    ui_footer(L("Please wait...", "Tunggu sebentar..."));
+static const char *dev_label(const char *path) {
+    return !strncmp(path, "ef0", 3) ? "INT" : "MS";
+}
+
+// Progress screen with Nya; rom and 	o are paths (to may be NULL).
+static void busy(const char *what, int kind, const char *from, const char *to) {
+    work_begin(L("Files", "File"), what, kind, dev_label(from), to ? dev_label(to) : "");
 }
 
 static UiNote note_result(int r, const char *ok) {
@@ -201,10 +202,11 @@ static UiNote paste_here(void) {
     snprintf(dst, sizeof(dst), "%s/%s", cwd, base(clip.path));
     if (fs_exists(dst)) return NOTE(NOTE_WARN, L("Something with that name is already here.",
                                                  "Sudah ada file dengan nama itu di sini."));
-    busy(clip.cut ? L("Moving...", "Memindahkan...") : L("Copying...", "Menyalin..."));
+    busy(base(clip.path), WORK_COPY, clip.path, dst);
     int r = clip.cut ? fs_move_tree(clip.path, dst, progress) : fs_copy_tree(clip.path, dst, progress);
+    UiNote note = note_result(r, clip.cut ? L("Moved.", "Dipindahkan.") : L("Copied.", "Disalin."));
     if (r == 0 && clip.cut) clip.path[0] = '\0';
-    return note_result(r, clip.cut ? L("Moved.", "Dipindahkan.") : L("Copied.", "Disalin."));
+    return work_done(note);
 }
 
 // Copies a save to the other storage (internal <-> Memory Stick).
@@ -217,10 +219,10 @@ static UiNote copy_save(const Entry *e) {
     char dir[48];
     snprintf(dir, sizeof(dir), "%s/PSP/SAVEDATA", e->internal ? "ms0:" : "ef0:");
     sceIoMkdir(dir, 0777);
-    busy(L("Copying save...", "Menyalin save..."));
-    return note_result(fs_copy_tree(e->path, dst, progress),
-                       e->internal ? L("Copied to the Memory Stick.", "Disalin ke Memory Stick.")
-                                   : L("Copied to internal storage.", "Disalin ke memori internal."));
+    busy(e->title[0] ? e->title : e->name, WORK_COPY, e->path, dst);
+    return work_done(note_result(fs_copy_tree(e->path, dst, progress),
+                                 e->internal ? L("Copied to the Memory Stick.", "Disalin ke Memory Stick.")
+                                             : L("Copied to internal storage.", "Disalin ke memori internal.")));
 }
 
 // Asks once more before deleting. Returns 1 if confirmed.
@@ -249,8 +251,8 @@ static UiNote delete_entry(const Entry *e) {
     if (usb_is_on()) return USB_BLOCKS;
     if (is_protected(e->path)) return PROTECTED;
     if (!confirm_delete(e)) return NO_NOTE;
-    busy(L("Deleting...", "Menghapus..."));
-    return note_result(fs_delete_tree(e->path, progress), L("Deleted.", "Dihapus."));
+    busy(e->title[0] ? e->title : e->name, WORK_DELETE, e->path, NULL);
+    return work_done(note_result(fs_delete_tree(e->path, progress), L("Deleted.", "Dihapus.")));
 }
 
 // ---------- actions menu ----------

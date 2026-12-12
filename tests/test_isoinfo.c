@@ -72,8 +72,10 @@ int main(int argc, char **argv) {
         if (!f) { printf("cannot open %s\n", argv[i]); fails++; continue; }
         char title[128], id[16];
         int r = iso_get_info(file_read, f, title, sizeof(title), id, sizeof(id));
+        char ver[16] = "";
+        iso_get_string(file_read, f, "DISC_VERSION", ver, sizeof(ver));
         fclose(f);
-        if (r == 0) printf("%-10s %s\n", id, title);
+        if (r == 0) printf("%-10s %-6s %s\n", id, ver, title);
         else        { printf("error %d: %s\n", r, argv[i]); fails++; }
     }
 

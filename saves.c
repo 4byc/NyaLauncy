@@ -19,8 +19,17 @@
 #include "fsutil.h"
 #include "app.h"
 #include "games_int.h"
+#include "work.h"
 
 #define printf pspDebugScreenPrintf
+
+// KB below 1 MB, for save folders (size_str shows whole MB).
+static void size_str_small(long long b, char *out, int cap) {
+    if (b < 0) { snprintf(out, cap, "-"); return; }
+    if (b < 1024 * 1024) snprintf(out, cap, "%u KB", (unsigned)((b + 1023) / 1024));
+    else snprintf(out, cap, "%u.%u MB", (unsigned)(b >> 20), (unsigned)((b % (1024 * 1024)) * 10 >> 20));
+}
+
 int find_saves(const char *id, SaveInfo *out, int max, int *total) {
     *total = 0;
     if (!id[0]) return 0;
@@ -46,6 +55,11 @@ int find_saves(const char *id, SaveInfo *out, int max, int *total) {
             memset(&ent, 0, sizeof(ent));
         }
         sceIoDclose(d);
+    }
+    for (int i = 0; i < n; i++) {                       // size of each save folder
+        char path[PATH_LEN];
+        snprintf(path, sizeof(path), "%s/%s", roots[out[i].internal ? 0 : 1], out[i].name);
+        size_str_small(fs_tree_size(path), out[i].size, sizeof(out[i].size));
     }
     return n;
 }
@@ -77,6 +91,30 @@ static void stamp_now(char *out, int cap) {
     memset(&t, 0, sizeof(t));
     sceRtcGetCurrentClockLocalTime(&t);
     snprintf(out, cap, "%04d%02d%02d-%02d%02d%02d", t.year, t.month, t.day, t.hour, t.minute, t.second);
+}
+
+// ---------- live progress for save copies and deletes ----------
+// Shows which save folder is being handled (with a bar) and the file being
+// copied right now, so a long backup never looks like a freeze.
+static const char *prog_label = "";
+static int prog_i, prog_n;
+
+void save_progress_begin(const char *title, const char *label, int kind) {
+    work_begin(title, "", kind, "SAV", "BAK");
+    prog_label = label;
+    prog_i = prog_n = 0;
+}
+
+static void prog_folder(int i, int n) {
+    prog_i = i;
+    prog_n = n;
+    char s[24];
+    snprintf(s, sizeof(s), "%d / %d", i + 1, n);
+    work_bar(prog_label, n ? i * 100 / n : 0, s);
+}
+
+static void prog_file(const char *path) {
+    work_file(path);
 }
 
 int ms_ok(void) {
@@ -114,8 +152,10 @@ static int backup_root(const char *root, const char *id, const char *stamp) {
         char src[PATH_LEN], dst[PATH_LEN];
         snprintf(src, sizeof(src), "%s/%s", dir, names[i]);
         snprintf(dst, sizeof(dst), "%s/%s", base, names[i]);
-        if (fs_copy_tree(src, dst, NULL) < 0) return -2;
+        prog_folder(i, n);
+        if (fs_copy_tree(src, dst, prog_file) < 0) return -2;
     }
+    prog_folder(n - 1, n);
     return n;
 }
 
@@ -185,8 +225,9 @@ static int restore_backup(const BackupInfo *b) {
         char src[PATH_LEN], dst[PATH_LEN];
         snprintf(src, sizeof(src), "%s/%s", base, names[i]);
         snprintf(dst, sizeof(dst), "%s/PSP/SAVEDATA/%s", root, names[i]);
-        if (fs_is_dir(dst) && fs_delete_tree(dst, NULL) < 0) return -2;
-        if (fs_copy_tree(src, dst, NULL) < 0) return -3;
+        prog_folder(i, n);
+        if (fs_is_dir(dst) && fs_delete_tree(dst, prog_file) < 0) return -2;
+        if (fs_copy_tree(src, dst, prog_file) < 0) return -3;
     }
     return n;
 }
@@ -196,12 +237,33 @@ UiNote restore_screen(const Game *g) {
     int n = find_backups(g->id, bk, MAX_BACKUPS);
     if (n == 0) return NOTE(NOTE_INFO, L("No backups for this game yet.", "Belum ada backup untuk game ini."));
     UiList list = { 0, 0 };
+    UiNote note = NO_NOTE;
     int dirty = 1;
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) dirty = 1;
         if (p & PSP_CTRL_CIRCLE) return NO_NOTE;
         if (ui_list_input(&list, p, n, 0)) dirty = 1;
+        if (p & PSP_CTRL_SQUARE) {                      // delete an old backup
+            const BackupInfo *b = &bk[list.sel];
+            dirty = 1;
+            if (usb_is_on()) { note = USB_ON_NOTE; continue; }
+            if (!ask(L("Delete backup", "Hapus backup"),
+                     L("Delete this backup? It cannot be undone.", "Hapus backup ini? Tidak bisa dibatalkan."),
+                     b->name, L("Your current saves are not touched.", "Save yang sekarang tidak disentuh."),
+                     L("delete", "hapus")))
+                continue;
+            char dir[PATH_LEN];
+            snprintf(dir, sizeof(dir), "%s/PSP/SAVEDATA_BACKUP/%s", b->internal ? "ef0:" : "ms0:", b->name);
+            save_progress_begin(L("Delete backup", "Hapus backup"), L("Deleting", "Menghapus"), WORK_DELETE);
+            prog_folder(0, 1);
+            note = work_done(fs_delete_tree(dir, prog_file) < 0 ? NOTE(NOTE_ERROR, L("Could not delete the backup.", "Backup gagal dihapus."))
+                                                           : NOTE(NOTE_OK, L("Backup deleted.", "Backup dihapus.")));
+            n = find_backups(g->id, bk, MAX_BACKUPS);
+            if (n == 0) return note;
+            if (list.sel >= n) list.sel = n - 1;
+            continue;
+        }
         if (p & PSP_CTRL_CROSS) {
             const BackupInfo *b = &bk[list.sel];
             if (!ask(L("Restore saves", "Pulihkan save"),
@@ -209,19 +271,17 @@ UiNote restore_screen(const Game *g) {
                      b->name, L("Your current saves are backed up first.", "Save sekarang di-backup dulu."),
                      L("restore", "pulihkan")))
                 { dirty = 1; continue; }
-            ui_header(L("Restore saves", "Pulihkan save"));
-            ui_color(COL_DIM, COL_BG);
-            printf(L(" Backing up the current saves...\n", " Mem-backup save sekarang...\n"));
+            save_progress_begin(L("Restore saves", "Pulihkan save"), L("Backing up current", "Backup yang sekarang"), WORK_COPY);
             if (backup_saves(g->id) < 0)
-                return NOTE(NOTE_ERROR, L("Backup of the current saves failed: nothing was restored.",
-                                          "Backup save sekarang gagal: tidak ada yang dipulihkan."));
-            printf(L(" Restoring...\n", " Memulihkan...\n"));
+                return work_done(NOTE(NOTE_ERROR, L("Backup of the current saves failed: nothing was restored.",
+                                          "Backup save sekarang gagal: tidak ada yang dipulihkan.")));
+            prog_label = L("Restoring", "Memulihkan");
             int r = restore_backup(b);
-            if (r < 0) return NOTE(NOTE_ERROR, L("Restore failed. The backup made just now has your saves.",
-                                                 "Gagal memulihkan. Backup barusan berisi save kamu."));
+            if (r < 0) return work_done(NOTE(NOTE_ERROR, L("Restore failed. The backup made just now has your saves.",
+                                                 "Gagal memulihkan. Backup barusan berisi save kamu.")));
             static char msg[80];
             snprintf(msg, sizeof(msg), r == 1 ? L("Restored 1 save folder.", "1 folder save dipulihkan.") : L("Restored %d save folders.", "%d folder save dipulihkan."), r);
-            return NOTE(NOTE_OK, msg);
+            return work_done(NOTE(NOTE_OK, msg));
         }
         if (dirty) {
             dirty = 0;
@@ -230,8 +290,8 @@ UiNote restore_screen(const Game *g) {
             printf(L(" Backups of %s, newest first:\n\n", " Backup %s, terbaru dulu:\n\n"), g->id);
             for (int i = 0; i < n && i < UI_LIST_ROWS - 2; i++)
                 ui_item(i == list.sel, "%-40s %s", bk[i].name, bk[i].internal ? "INT" : "MS");
-            ui_note(NO_NOTE);
-            ui_footer(L("X restore   O back", "X pulihkan   O kembali"));
+            ui_note(note);
+            ui_footer(L("X restore   [] delete   O back", "X pulihkan   [] hapus   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }
