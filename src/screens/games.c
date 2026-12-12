@@ -24,7 +24,7 @@
 #include "library_core.h"
 #include "sound.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 #define MAX_GAMES 256
 #define MAX_CATS  32

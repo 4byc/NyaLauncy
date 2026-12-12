@@ -23,7 +23,7 @@
 #include "work.h"
 #include "isoinfo_core.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 #define MAX_ENTRIES 256
 #define PATH_LEN    256

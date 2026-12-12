@@ -14,7 +14,7 @@
 #include "config.h"
 #include "fsutil.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // ---------- main menu ----------
 // Only the things used most live on the main menu; everything else is in

@@ -550,3 +550,25 @@ void ui_tabs(const char *const *names, int count, int sel, int n_sel) {
     }
     normal();
 }
+
+// printf for screens: inside the screen frame, text that would start in
+// column 0 (after a newline) starts in column 1, so the frame line never
+// runs through the first letter.
+int ui_printf(const char *fmt, ...) {
+    char buf[1024];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+    char *s = buf;
+    while (*s) {
+        char *nl = strchr(s, '\n');
+        if (auto_frame && pspDebugScreenGetX() == 0 && *s != '\n')
+            pspDebugScreenSetXY(1, pspDebugScreenGetY());
+        if (!nl) { pspDebugScreenPrintf("%s", s); break; }
+        *nl = '\0';
+        pspDebugScreenPrintf("%s\n", s);
+        s = nl + 1;
+    }
+    return n;
+}

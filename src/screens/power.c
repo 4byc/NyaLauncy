@@ -14,7 +14,7 @@
 #include "sctrl.h"
 #include "fsutil.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // Starts an EBOOT as a Memory Stick app (apitype 0x141), even from the PSP Go
 // internal storage. Started as an internal-storage app (0x152) the system

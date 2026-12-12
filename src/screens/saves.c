@@ -21,7 +21,7 @@
 #include "games_int.h"
 #include "work.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // KB below 1 MB, for save folders (size_str shows whole MB).
 static void size_str_small(long long b, char *out, int cap) {

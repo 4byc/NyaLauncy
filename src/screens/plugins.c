@@ -11,7 +11,7 @@
 #include "lang.h"
 #include "fsutil.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // PLUGINS.TXT locations read by ARK: ef0 = PSP Go internal storage, ms0 = Memory Stick.
 static const char *candidates[] = {

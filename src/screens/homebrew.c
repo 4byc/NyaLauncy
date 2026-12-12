@@ -17,7 +17,7 @@
 #include "fsutil.h"
 #include "isoinfo_core.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 #define MAX_APPS 128
 #define LIST_ROWS UI_LIST_ROWS

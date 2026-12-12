@@ -17,10 +17,10 @@
 #include "intro.h"
 #include "fsutil.h"
 
-PSP_MODULE_INFO("NyaLauncy", 0, 1, 85);
+PSP_MODULE_INFO("NyaLauncy", 0, 1, 86);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // ---------- exit callback (HOME button) ----------
 static int exit_callback(int a, int b, void *c) { usb_disable(); sceKernelExitGame(); return 0; }

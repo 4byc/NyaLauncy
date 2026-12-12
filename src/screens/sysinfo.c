@@ -9,7 +9,7 @@
 #include "ui.h"
 #include "lang.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 // Result of devctl 0x02425818 (free/total space of a storage device)
 typedef struct {

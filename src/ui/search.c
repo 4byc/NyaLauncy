@@ -12,7 +12,7 @@
 #include "lang.h"
 #include "search.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 #define KCOLS 6
 static const char keys[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -";   // then DEL, OK
 #define NKEYS ((int)sizeof(keys) - 1)

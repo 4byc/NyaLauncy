@@ -9,7 +9,7 @@
 #include "sound.h"
 #include "work.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 #define BAR_Y   10
 #define FILE_Y  12

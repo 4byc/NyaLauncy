@@ -16,7 +16,7 @@
 #include "plugins_core.h"
 #include "games_int.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 #define MAX_PLUGS 24
 
 // The same files and order as the Plugin Manager; the first one found is used.

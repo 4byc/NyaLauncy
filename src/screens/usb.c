@@ -12,7 +12,7 @@
 #include "lang.h"
 #include "config.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 #define PSP_USBSTOR_EF_DRIVERNAME "USBStorEFlash_Driver"   // PSP Go internal storage
 #define USB_PID 0x1c8
 

@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.85"
+#define NYA_VERSION "v0.86"
 
 // Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
 // saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.
@@ -79,6 +79,8 @@ void ui_frame(int c0, int r0, int c1, int r1, const char *title);
 // The screen frame is drawn by ui_footer(); screens with their own panels
 // turn it off after ui_header().
 void ui_no_frame(void);
+// printf for screens: keeps text off the left frame line.
+int ui_printf(const char *fmt, ...);
 // A small right-pointing triangle in one cell (the list cursor).
 void ui_px_arrow(int col, int row, u32 color);
 // Category tabs on the header's third row, the current one highlighted.

@@ -21,7 +21,7 @@
 #include "crc32_core.h"
 #include "work.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 #define COPY_BUF_SIZE (256 * 1024)     // allocated only while a copy runs
 
 static void draw_progress(const char *label, unsigned long long done, unsigned long long total) {

@@ -12,7 +12,7 @@
 #include "config.h"
 #include "sound.h"
 
-#define printf pspDebugScreenPrintf
+#define printf ui_printf
 
 #define SETTINGS_COUNT 17
 enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_MOTION, SET_NCLOCK, SET_BACK };
