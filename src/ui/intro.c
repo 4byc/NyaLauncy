@@ -8,6 +8,7 @@
 #include "ui.h"
 #include "config.h"
 #include "intro.h"
+#include "fx.h"
 
 #define printf pspDebugScreenPrintf
 #define ROW 13
@@ -20,7 +21,7 @@ static int skipped(void) {
 }
 
 static void nya_at(int x, const char *face) {
-    pspDebugScreenSetXY(0, ROW);     ui_color(COL_ACCENT, COL_BG); printf("%*s /\_/\ %*s", x, "", 60 - x, "");
+    pspDebugScreenSetXY(0, ROW);     ui_color(COL_ACCENT, COL_BG); printf("%*s /\\_/\\ %*s", x, "", 60 - x, "");
     pspDebugScreenSetXY(0, ROW + 1); ui_color(COL_ACCENT, COL_BG); printf("%*s%s%*s", x, "", face, 60 - x, "");
     pspDebugScreenSetXY(0, ROW + 2); ui_color(COL_ACCENT, COL_BG); printf("%*s > ^ < %*s", x, "", 60 - x, "");
 }
@@ -29,6 +30,7 @@ static void nya_at(int x, const char *face) {
 static int wait_frames(int n) {
     for (int i = 0; i < n; i++) {
         if (skipped()) return 1;
+        fx_step();
         sceDisplayWaitVblankStart();
     }
     return 0;
@@ -40,6 +42,7 @@ void intro_play(void) {
     pspDebugScreenClear();
     // Buttons still held from the boot (e.g. SELECT) must not skip at once
     for (int i = 0; i < 30 && skipped(); i++) sceDisplayWaitVblankStart();
+    fx_area(0, 0, 479, 271, 40);
 
     for (int x = 0; x <= MID; x += 2) {
         nya_at(x, (x / 2) % 2 ? "( o.o )" : "( o.o)~");
@@ -58,5 +61,7 @@ void intro_play(void) {
     nya_at(MID, "( ^w^ )");
     wait_frames(20);
 done:
+    fx_clear();
+    ui_fx_header();
     ui_color(COL_TEXT, COL_BG);
 }

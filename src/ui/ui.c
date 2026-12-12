@@ -14,6 +14,7 @@
 #include <string.h>
 #include "ui.h"
 #include "shot.h"
+#include "fx.h"
 #include "player.h"
 #include "lang.h"
 #include "config.h"
@@ -143,8 +144,14 @@ static void draw_music_tag(void) {
 }
 
 // Called every frame from ui_read_pressed(). Repaints only small areas.
+// Theme effect around Nya in the header (fx.c).
+void ui_fx_header(void) { fx_area(0, 0, 63, 23, 7); }
+
 static void tick(void) {
     frame++;
+    static int fx_ready;
+    if (!fx_ready) { ui_fx_header(); fx_ready = 1; }
+    if (frame % 2 == 0) fx_step();
     opening = 0;
     int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
     anim_step();

@@ -16,6 +16,7 @@
 #include "lang.h"
 #include "sound.h"
 #include "shot.h"
+#include "fx.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -154,58 +155,88 @@ static void draw_info(const ScePspDateTime *t) {
 #define NYA_X 6
 #define NYA_Y 15
 
-#define DREAM_COUNT 5
-static const char *dreams[LANG_COUNT][DREAM_COUNT] = {
-    {
-        "Do not disturb. Compiling dreams...",
-        "Dreaming in hexadecimal.",
-        "Reading: 'MIPS for Cats', ch. 7",
-        "Five more minutes of RAM, please.",
-        "zZz... um, actually... zZz",
-    },
-    {
-        "Jangan ganggu. Compile mimpi...",
-        "Bermimpi dalam heksadesimal.",
-        "Membaca: 'MIPS untuk Kucing', bab 7",
-        "Lima menit lagi RAM-nya, please.",
-        "zZz... ehm, sebenarnya... zZz",
-    },
+// ---------- Nya's character per theme ----------
+// Every theme has its own Nya, with her own pose, props and dreams:
+//   Classic   Professor Nya: glasses, asleep on her C and ASM books
+//   Midnight  Dreamer Nya: nightcap, asleep on the crescent moon
+//   Sakura    Tea Nya: under the cherry tree with a cup of tea
+//   Matrix    Hacker Nya: hoodie, binary eyes, still typing in her sleep
+// The theme effect (fx.c) adds stars, fireflies, petals or green rain.
+#define DREAM_COUNT 3
+static const char *dreams[THEME_COUNT][LANG_COUNT][DREAM_COUNT] = {
+    {   { "Do not disturb. Compiling dreams...", "Reading: 'MIPS for Cats', ch. 7", "zZz... um, actually... zZz" },
+        { "Jangan ganggu. Compile mimpi...", "Membaca: 'MIPS untuk Kucing', bab 7", "zZz... ehm, sebenarnya... zZz" } },
+    {   { "Counting stars instead of sheep.", "The moon is a very soft pillow.", "Shh... the night shift is sleeping." },
+        { "Menghitung bintang, bukan domba.", "Bulan itu bantal yang empuk sekali.", "Ssst... shift malam sedang tidur." } },
+    {   { "Tea, petals and a long nap.", "Hanami season: do not wake.", "One petal fell in the tea. Perfect." },
+        { "Teh, kelopak bunga, tidur panjang.", "Musim hanami: jangan dibangunkan.", "Satu kelopak jatuh ke teh. Sempurna." } },
+    {   { "> sudo sleep --forever", "Wake up, Nya... the Matrix has you.", "Dreaming in 0s and 1s." },
+        { "> sudo sleep --forever", "Bangun, Nya... Matrix menangkapmu.", "Bermimpi dalam 0 dan 1." } },
 };
+
+static const char *subtitle(void) {
+    static const char *s[THEME_COUNT][LANG_COUNT] = {
+        { "~ Professor Nya is off duty ~", "~ Profesor Nya sedang libur ~" },
+        { "~ Dreamer Nya is on the moon ~", "~ Nya si pemimpi di bulan ~" },
+        { "~ Tea Nya under the sakura ~",   "~ Nya minum teh di bawah sakura ~" },
+        { "~ Hacker Nya is AFK ~",          "~ Nya si hacker sedang AFK ~" },
+    };
+    return s[g_theme >= 0 && g_theme < THEME_COUNT ? g_theme : 0][g_lang];
+}
+
+static void line(int row, u32 col, const char *s) {
+    pspDebugScreenSetXY(NYA_X, NYA_Y + row);
+    ui_color(col, COL_BG);
+    printf("%-22s", s);
+}
 
 static void draw_nya(int sec) {
     int peek = (sec % 20) == 19;               // peeks with one eye now and then
-    const char *zz[] = { "z    ", "zZ   ", "zZz  ", "zZzZ " };
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y);
-    ui_color(COL_ACCENT, COL_BG);  printf("     /\\_/\\");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 1);
-    ui_color(COL_TEXT, COL_BG);    printf("    (");
-    ui_color(COL_ACCENT2, COL_BG); printf(peek ? "[o]-[-]" : "[-]-[-]");
-    ui_color(COL_TEXT, COL_BG);    printf(")   ");
-    ui_color(COL_DIM, COL_BG);     printf("%s", peek ? "?    " : zz[sec % 4]);
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 2);
-    ui_color(COL_TEXT, COL_BG);    printf("    (  '");
-    ui_color(COL_ACCENT, COL_BG);  printf("w");
-    ui_color(COL_TEXT, COL_BG);    printf("'  )");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 3);
-    ui_color(COL_WARN, COL_BG);    printf("  ___");
-    ui_color(COL_TEXT, COL_BG);    printf("u");
-    ui_color(COL_WARN, COL_BG);    printf("_____");
-    ui_color(COL_TEXT, COL_BG);    printf("u");
-    ui_color(COL_WARN, COL_BG);    printf("___");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 4);
-    ui_color(COL_WARN, COL_BG);    printf(" / C    |  ASM \\");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 5);
-    ui_color(COL_WARN, COL_BG);    printf("/_______|_______\\");
-
+    const char *zz[] = { "z", "zZ", "zZz", "zZzZ" };
+    char b[40];
+    switch (g_theme) {
+    case 1:                                    // Dreamer Nya on the moon
+        line(0, COL_ACCENT2, sec % 2 ? "     ,-~*" : "     ,-~ *");
+        line(1, COL_ACCENT, "    /\\_/\\");
+        snprintf(b, sizeof(b), "   ( %s )  %s", peek ? "o.-" : "-.-", peek ? "?" : zz[sec % 4]);
+        line(2, COL_TEXT, b);
+        line(3, COL_TEXT, "  __(_u_u_)__");
+        line(4, COL_ACCENT2, "  \\          /");
+        line(5, COL_ACCENT2, "   '.______.'");
+        break;
+    case 2:                                    // Tea Nya under the sakura
+        line(0, COL_ACCENT, sec % 3 ? "  *     .   *" : "  .  *      .");
+        line(1, COL_ACCENT, "     /\\_/\\");
+        snprintf(b, sizeof(b), "    ( %s )   %s", peek ? "^.o" : "^.^", peek ? "?" : zz[sec % 4]);
+        line(2, COL_TEXT, b);
+        line(3, COL_TEXT, sec % 4 == 0 ? "    (  w  )c[_]~" : "    (  w  )c[_] ");
+        line(4, COL_DIM, "   __u___u______");
+        line(5, COL_DIM, "");
+        break;
+    case 3:                                    // Hacker Nya
+        line(0, COL_DIM, "      _____");
+        line(1, COL_ACCENT, "     /\\_/\\ \\");
+        snprintf(b, sizeof(b), "    ([%d]-[%d])  %s", peek, sec % 2, peek ? "?" : zz[sec % 4]);
+        line(2, COL_ACCENT2, b);
+        line(3, COL_TEXT, "    (  w  )");
+        line(4, COL_ACCENT, "  _[=======]_");
+        snprintf(b, sizeof(b), "  | > nya%s", sec % 2 ? "_ " : "  ");
+        line(5, COL_ACCENT, b);
+        break;
+    default:                                   // Professor Nya
+        line(0, COL_DIM, "");
+        line(1, COL_ACCENT, "     /\\_/\\");
+        snprintf(b, sizeof(b), "    (%s)   %s", peek ? "[o]-[-]" : "[-]-[-]", peek ? "?" : zz[sec % 4]);
+        line(2, COL_ACCENT2, b);
+        line(3, COL_TEXT, "    (  'w'  )");
+        line(4, COL_WARN, "  ___u_____u___");
+        line(5, COL_WARN, " / C    |  ASM \\");
+        break;
+    }
     pspDebugScreenSetXY(NYA_X + 26, NYA_Y + 2);
     ui_color(COL_DIM, COL_BG);
-    printf("%-36.36s", dreams[g_lang][(sec / 8) % DREAM_COUNT]);
+    int t = g_theme >= 0 && g_theme < THEME_COUNT ? g_theme : 0;
+    printf("%-36.36s", dreams[t][g_lang][(sec / 8) % DREAM_COUNT]);
     ui_color(COL_TEXT, COL_BG);
 }
 
@@ -214,7 +245,7 @@ static void draw_frame(void) {
     pspDebugScreenClear();
     pspDebugScreenSetXY(0, 1);
     ui_color(COL_ACCENT, COL_BG);  printf("  N E R D   M O D E");
-    ui_color(COL_DIM, COL_BG);     printf(L("   ~ Nya is off duty ~", "   ~ Nya sedang libur ~"));
+    ui_color(COL_DIM, COL_BG);     printf("   %s", subtitle());
     ui_color(COL_LINE, COL_BG);
     pspDebugScreenSetXY(0, 2);
     for (int i = 0; i < 67; i++) printf("-");
@@ -260,6 +291,7 @@ void nerd_mode_screen(void) {
     else draw_clock(&t, 1);
     draw_info(&t);
     draw_nya(0);
+    fx_area(0, NYA_Y * 8 - 16, 200, NYA_Y * 8 + 50, 18);
 
     // Leaving needs 3 taps within 1.5 s, so a stray touch does not wake Nya.
     unsigned int prev = 0;
@@ -285,6 +317,7 @@ void nerd_mode_screen(void) {
             draw_unlock(0);
         }
 
+        if (frames % 2 == 0) fx_step();
         if (g_nclock) {                         // analog: hands move every frame
             sceRtcGetCurrentClockLocalTime(&t);
             analog_hands(&t);
@@ -302,6 +335,8 @@ void nerd_mode_screen(void) {
         sceDisplayWaitVblankStart();
     }
 
+    fx_clear();
+    ui_fx_header();
     // Swallow the wake-up press so it does not trigger anything else.
     do {
         sceCtrlPeekBufferPositive(&pad, 1);
