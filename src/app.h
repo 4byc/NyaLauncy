@@ -47,6 +47,7 @@ void settings_screen(void);
 
 // files.c: file manager and save data manager
 void files_screen(void);
+void music_screen(void);
 
 // home.c
 void home_screen(int safe_mode);    // main menu; never returns

@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include "app.h"
 #include "ui.h"
+#include "player.h"
 #include "lang.h"
 #include "sctrl.h"
 #include "fsutil.h"
@@ -96,6 +97,7 @@ int homebrew_count(void) {
 static int launch(const App *a) {
     usb_disable();              // never hand USB mode over to another program
     int ef = !strncmp(a->path, "ef0", 3);
+    player_stop();
     LoadExecParam param;
     memset(&param, 0, sizeof(param));
     param.size = sizeof(param);

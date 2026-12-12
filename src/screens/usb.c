@@ -9,6 +9,7 @@
 #include <kubridge.h>
 #include <stdio.h>
 #include "ui.h"
+#include "player.h"
 #include "lang.h"
 #include "config.h"
 
@@ -49,6 +50,7 @@ int usb_last_error(void) { return last_err; }
 
 int usb_enable(void) {
     if (usb_on) return 0;
+    player_stop();                      // the PC takes the storage the music is read from
     int r = load_modules();
     if (r < 0) { last_err = r; return r; }
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);

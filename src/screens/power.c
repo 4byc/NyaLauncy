@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include "app.h"
 #include "ui.h"
+#include "player.h"
 #include "config.h"
 #include "lang.h"
 #include "sctrl.h"
@@ -27,6 +28,7 @@ int start_eboot(const char *path, const char *arg1) {
     if (n + m > (int)sizeof(args)) return -1;
     memcpy(args, path, n);
     if (m) memcpy(args + n, arg1, m);           // becomes argv[1]
+    player_stop();
     LoadExecParam param;
     memset(&param, 0, sizeof(param));
     param.size = sizeof(param);

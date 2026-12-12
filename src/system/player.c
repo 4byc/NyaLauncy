@@ -1,0 +1,229 @@
+// Music player engine: MP3s from MUSIC on the internal storage and the
+// Memory Stick, decoded by the PSP's own MP3 hardware (sceMp3) in a thread,
+// so music keeps playing while you browse the launcher. Starting a game or
+// homebrew stops it (the game takes over the whole PSP).
+#include <pspkernel.h>
+#include <pspaudio.h>
+#include <pspmp3.h>
+#include <psputility.h>
+#include <pspiofilemgr.h>
+#include <string.h>
+#include <strings.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <malloc.h>
+#include "player.h"
+
+#define MAX_TRACKS 256
+#define PATH_LEN   160
+#define MP3_BUF    (16 * 1024)
+#define PCM_BUF    (16 * 1152)
+
+static char tracks[MAX_TRACKS][PATH_LEN];
+static int  track_count;
+
+static volatile int quit_flag, paused, request = -1, cur = -1, mode;
+static volatile int pos_sec, dur_sec;
+static volatile unsigned char levels[PLAYER_BANDS];
+static SceUID thread = -1;
+static int ready = -1;                  // -1 not tried, 0 failed, 1 ok
+
+// ---------- library ----------
+static int is_mp3(const char *name) {
+    const char *dot = strrchr(name, '.');
+    return dot && !strcasecmp(dot, ".mp3");
+}
+
+static void scan_dir(const char *dir, int depth) {
+    SceUID d = sceIoDopen(dir);
+    if (d < 0) return;
+    SceIoDirent e;
+    memset(&e, 0, sizeof(e));
+    while (sceIoDread(d, &e) > 0 && track_count < MAX_TRACKS) {
+        if (e.d_name[0] == '.') continue;
+        char path[PATH_LEN];
+        if (snprintf(path, sizeof(path), "%s/%s", dir, e.d_name) >= (int)sizeof(path)) continue;
+        if (FIO_S_ISDIR(e.d_stat.st_mode)) { if (depth < 2) scan_dir(path, depth + 1); }
+        else if (is_mp3(e.d_name)) strcpy(tracks[track_count++], path);
+    }
+    sceIoDclose(d);
+}
+
+static int by_path(const void *a, const void *b) { return strcasecmp(a, b); }
+
+int player_scan(int with_ms) {
+    if (thread >= 0) return track_count;        // keep the list while playing
+    track_count = 0;
+    scan_dir("ef0:/MUSIC", 0);
+    if (with_ms) scan_dir("ms0:/MUSIC", 0);
+    qsort(tracks, track_count, PATH_LEN, by_path);
+    return track_count;
+}
+
+int player_count(void) { return track_count; }
+const char *player_path(int i) { return i >= 0 && i < track_count ? tracks[i] : ""; }
+
+// "ef0:/MUSIC/Album/01 Song.mp3" -> "01 Song"
+void player_title(int i, char *out, int cap) {
+    const char *p = player_path(i), *slash = strrchr(p, '/');
+    snprintf(out, cap, "%s", slash ? slash + 1 : p);
+    char *dot = strrchr(out, '.');
+    if (dot) *dot = '\0';
+}
+
+// ---------- decoding ----------
+static int load_modules(void) {
+    if (ready < 0) {
+        int a = sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
+        int b = sceUtilityLoadModule(PSP_MODULE_AV_MP3);
+        ready = (a >= 0 || a == (int)0x80020139) && (b >= 0 || b == (int)0x80020139)
+                && sceMp3InitResource() >= 0;
+    }
+    return ready;
+}
+
+static int fill(SceUID fd, int h) {
+    SceUChar8 *dst; SceInt32 want, pos;
+    if (sceMp3GetInfoToAddStreamData(h, &dst, &want, &pos) < 0) return -1;
+    if (sceIoLseek32(fd, pos, PSP_SEEK_SET) < 0) return -1;
+    int n = sceIoRead(fd, dst, want);
+    if (n < 0) return -1;
+    return sceMp3NotifyAddStreamData(h, n);
+}
+
+// Skips an ID3v2 tag at the start, so the decoder starts on audio.
+static int id3_size(SceUID fd) {
+    unsigned char h[10];
+    sceIoLseek32(fd, 0, PSP_SEEK_SET);
+    if (sceIoRead(fd, h, 10) != 10 || memcmp(h, "ID3", 3)) return 0;
+    return 10 + ((h[6] & 0x7F) << 21 | (h[7] & 0x7F) << 14 | (h[8] & 0x7F) << 7 | (h[9] & 0x7F));
+}
+
+static void update_levels(const short *pcm, int samples, int ch) {
+    int per = samples / PLAYER_BANDS;
+    if (per <= 0) return;
+    for (int b = 0; b < PLAYER_BANDS; b++) {
+        int peak = 0;
+        for (int i = b * per; i < (b + 1) * per; i += 4) {
+            int v = pcm[i * ch]; if (v < 0) v = -v;
+            if (v > peak) peak = v;
+        }
+        int lv = peak >> 7;                         // 0..255
+        int old = levels[b];
+        levels[b] = lv > old ? lv : old - (old - lv) / 4;     // falls slowly
+    }
+}
+
+// Plays one track. Returns 1 when it ended, 0 when stopped or skipped.
+static int play_one(const char *path) {
+    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+    if (fd < 0) return 1;
+    int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
+    int start = id3_size(fd);
+    static unsigned char mp3buf[MP3_BUF] __attribute__((aligned(64)));
+    static unsigned char pcmbuf[PCM_BUF] __attribute__((aligned(64)));
+    SceMp3InitArg arg = { start, size, mp3buf, sizeof(mp3buf), pcmbuf, sizeof(pcmbuf) };
+    int h = sceMp3ReserveMp3Handle(&arg);
+    if (h < 0) { sceIoClose(fd); return 1; }
+    int ended = 1;
+    if (fill(fd, h) >= 0 && sceMp3Init(h) >= 0) {
+        int rate = sceMp3GetSamplingRate(h), ch = sceMp3GetMp3ChannelNum(h);
+        int kbps = sceMp3GetBitRate(h), max = sceMp3GetMaxOutputSample(h);
+        dur_sec = kbps > 0 ? (int)((long long)(size - start) * 8 / (kbps * 1000)) : 0;
+        sceMp3SetLoopNum(h, 0);
+        static short out[1152 * 2] __attribute__((aligned(64)));
+        if (max <= 0 || max > 1152) max = 1152;
+        if (sceAudioSRCChReserve(max, rate, 2) >= 0) {
+            while (!quit_flag && request < 0) {
+                if (paused) { sceKernelDelayThread(20000); continue; }
+                if (sceMp3CheckStreamDataNeeded(h) > 0 && fill(fd, h) < 0) break;
+                short *pcm;
+                int bytes = sceMp3Decode(h, &pcm);
+                if (bytes <= 0) break;                    // 0 or an error: the end
+                int n = bytes / (2 * ch);
+                if (n > max) n = max;
+                for (int i = 0; i < n; i++) {             // mono becomes stereo
+                    out[i * 2]     = pcm[i * ch];
+                    out[i * 2 + 1] = pcm[i * ch + (ch > 1)];
+                }
+                if (n < max) memset(out + n * 2, 0, (max - n) * 4);
+                update_levels(out, n, 2);
+                sceAudioSRCOutputBlocking(PSP_AUDIO_VOLUME_MAX, out);
+                pos_sec = sceMp3GetSumDecodedSample(h) / (rate > 0 ? rate : 44100);
+            }
+            ended = !quit_flag && request < 0;
+            sceAudioSRCChRelease();
+        }
+    }
+    sceMp3ReleaseMp3Handle(h);
+    sceIoClose(fd);
+    memset((void *)levels, 0, sizeof(levels));
+    return ended;
+}
+
+static int next_index(int i, int forward) {
+    if (track_count <= 0) return -1;
+    if (mode == PLAYER_SHUFFLE && track_count > 1) {
+        int r;
+        do r = rand() % track_count; while (r == i);
+        return r;
+    }
+    int n = i + (forward ? 1 : -1);
+    if (n >= track_count) return mode == PLAYER_NORMAL ? -1 : 0;
+    if (n < 0) n = track_count - 1;
+    return n;
+}
+
+static int thread_main(SceSize args, void *argp) {
+    (void)args; (void)argp;
+    while (!quit_flag && cur >= 0) {
+        pos_sec = 0; dur_sec = 0;
+        int ended = play_one(tracks[cur]);
+        if (quit_flag) break;
+        if (request >= 0) { cur = request; request = -1; paused = 0; continue; }
+        if (ended) cur = mode == PLAYER_REPEAT_ONE ? cur : next_index(cur, 1);
+    }
+    cur = -1;
+    return 0;
+}
+
+// ---------- control ----------
+void player_stop(void) {
+    if (thread >= 0) {
+        quit_flag = 1;
+        paused = 0;
+        sceKernelWaitThreadEnd(thread, NULL);
+        sceKernelDeleteThread(thread);
+        thread = -1;
+    }
+    cur = -1; request = -1; paused = 0; pos_sec = dur_sec = 0;
+}
+
+int player_play(int i) {
+    if (i < 0 || i >= track_count) return -1;
+    if (thread >= 0 && cur >= 0) { request = i; paused = 0; return 0; }
+    player_stop();
+    if (!load_modules()) return -2;
+    quit_flag = 0; request = -1; paused = 0; cur = i;
+    srand(sceKernelGetSystemTimeLow());
+    thread = sceKernelCreateThread("nya_music", thread_main, 0x12, 0x8000, 0, NULL);
+    if (thread < 0) { cur = -1; return -3; }
+    sceKernelStartThread(thread, 0, NULL);
+    return 0;
+}
+
+void player_skip(int forward) {
+    if (cur < 0) return;
+    int n = next_index(cur, forward);
+    if (n < 0) n = 0;
+    player_play(n);
+}
+
+void player_pause(void) { if (cur >= 0) paused = !paused; }
+int  player_current(void) { return thread >= 0 ? cur : -1; }
+int  player_paused(void) { return paused; }
+int  player_active(void) { return thread >= 0 && cur >= 0; }
+void player_time(int *pos, int *dur) { *pos = pos_sec; *dur = dur_sec; }
+int  player_mode(void) { return mode; }
+void player_set_mode(int m) { mode = m % PLAYER_MODES; }
+int  player_level(int band) { return band >= 0 && band < PLAYER_BANDS ? levels[band] : 0; }

@@ -12,6 +12,7 @@
 #include "config.h"
 #include "isoinfo_core.h"
 #include "preview.h"
+#include "player.h"
 
 #define SND_MAX   (1024 * 1024)         // bigger SND0s are skipped
 #define VOLUME    (PSP_AUDIO_VOLUME_MAX / 2)
@@ -77,6 +78,7 @@ void preview_stop(void) {
 int preview_play(const char *path) {
     preview_stop();
     if (!g_preview) return -1;
+    if (player_active()) return -1;     // music is playing
     const char *dot = strrchr(path, '.');
     int is_pbp = dot && !strcasecmp(dot, ".PBP");
     if (!is_pbp && !(dot && !strcasecmp(dot, ".ISO"))) return -1;

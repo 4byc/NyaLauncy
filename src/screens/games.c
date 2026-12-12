@@ -15,6 +15,7 @@
 #include <stdlib.h>
 #include <malloc.h>
 #include "ui.h"
+#include "player.h"
 #include "lang.h"
 #include "config.h"
 #include "sctrl.h"
@@ -290,6 +291,7 @@ static int today(void) {
 
 static int launch_iso(Game *g) {
     preview_stop();                     // the game needs the audio and memory
+    player_stop();
     usb_disable();          // never hand USB mode over to a game
     recent_add(g->path);
     stats_record(g->path, today());

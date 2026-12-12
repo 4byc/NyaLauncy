@@ -14,6 +14,7 @@
 #include <string.h>
 #include "ui.h"
 #include "shot.h"
+#include "player.h"
 #include "lang.h"
 #include "config.h"
 #include "sound.h"
@@ -124,6 +125,22 @@ static void anim_step(void) {
     }
 }
 
+// The playing song, on the right of header row 1 (left of the USB tag).
+static void draw_music_tag(void) {
+    static int shown;
+    int w = usb_is_on() ? 20 : 37;
+    int cur = player_current();
+    if (cur < 0 && !shown) return;
+    pspDebugScreenSetXY(COLS - 1 - w - (usb_is_on() ? 16 : 0), 1);
+    if (cur < 0) { ui_color(COL_DIM, COL_BG); printf("%*s", w, ""); shown = 0; return; }
+    char title[48], buf[48];
+    player_title(cur, title, sizeof(title));
+    snprintf(buf, sizeof(buf), "%s %s", player_paused() ? "||" : "~", title);
+    ui_color(COL_DIM, COL_BG);
+    printf("%*.*s", w, w, buf);
+    shown = 1;
+}
+
 // Called every frame from ui_read_pressed(). Repaints only small areas.
 static void tick(void) {
     frame++;
@@ -136,6 +153,7 @@ static void tick(void) {
     if (frame % 60 == 0) {                       // clock, battery, USB timer every ~1 s
         draw_status();
         if (usb_is_on()) draw_usb_tag();
+        draw_music_tag();
         if (blink > 8) draw_eyes(0);              // mood may have changed
     }
     pspDebugScreenSetXY(x, y);
@@ -311,6 +329,7 @@ void ui_header(const char *title) {
 
     draw_status();
     draw_usb_tag();
+    draw_music_tag();
     if (g_dev) {                                 // Developer Mode reminder
         pspDebugScreenSetXY(COLS - 16, 2);
         ui_color(COL_BG, COL_WARN); printf("    DEV    ");

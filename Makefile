@@ -1,8 +1,8 @@
 TARGET = nyalauncy
 # Sources by folder (see README "Project layout")
 UI      = ui icon intro search work shot
-SCREENS = home games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd
-SYSTEM  = config bootmode arkset fsutil sound preview lang sctrl_stub
+SCREENS = home music games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd
+SYSTEM  = config bootmode arkset fsutil sound preview player lang sctrl_stub
 CORE    = config_core isoinfo_core plugins_core library_core crc32_core
 
 OBJS = src/main.o \
@@ -15,7 +15,7 @@ INCDIR = src src/ui src/screens src/system src/core
 # -MMD -MP: write .d files listing the headers each object uses, so editing
 # a header (e.g. NYA_VERSION in ui.h) rebuilds every file that includes it.
 CFLAGS = -O2 -G0 -Wall -MMD -MP
-LIBS = -lm -lpspatrac3 -lpsputility -lpspaudio -lpsprtc -lpsppower -lpspusb -lpspusbstor -lpspkubridge -lpspctrl -lpspdisplay
+LIBS = -lm -lpspmp3 -lpspatrac3 -lpsputility -lpspaudio -lpsprtc -lpsppower -lpspusb -lpspusbstor -lpspkubridge -lpspctrl -lpspdisplay
 
 EXTRA_TARGETS = EBOOT.PBP
 

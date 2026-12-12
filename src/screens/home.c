@@ -19,16 +19,17 @@
 // ---------- main menu ----------
 // Only the things used most live on the main menu; everything else is in
 // Settings, with button shortcuts shown in the footer.
-#define MENU_COUNT 5
+#define MENU_COUNT 6
 static const char *menu[LANG_COUNT][MENU_COUNT] = {
-    { "Game", "Homebrew", "Files", "Plugins", "Settings" },
-    { "Game", "Homebrew", "File",  "Plugin",  "Pengaturan" },
+    { "Game", "Homebrew", "Music", "Files", "Plugins", "Settings" },
+    { "Game", "Homebrew", "Musik", "File",  "Plugin",  "Pengaturan" },
 };
 
 static const char *menu_desc[LANG_COUNT][MENU_COUNT][2] = {
     {
         { "Play your ISO/CSO/ZSO games from the internal",  "storage or the Memory Stick." },
         { "Launch homebrew, PS1 and PSN games from",        "PSP/GAME on any storage." },
+        { "Play the MP3s in MUSIC. It keeps playing while",  "you browse; START in Music stops it." },
         { "Copy, move and delete files; back up or delete", "save data. No PC needed." },
         { "Turn ARK plugins on or off. Changes apply after", "a restart." },
         { "Display & Sound, Games, System (USB, boot, info)", "and Power. Shortcut: /\\" },
@@ -36,6 +37,7 @@ static const char *menu_desc[LANG_COUNT][MENU_COUNT][2] = {
     {
         { "Mainkan game ISO/CSO/ZSO dari memori internal",  "atau Memory Stick." },
         { "Jalankan homebrew, game PS1 dan PSN dari",       "PSP/GAME di penyimpanan mana pun." },
+        { "Putar MP3 di folder MUSIC. Tetap jalan saat",      "kamu menjelajah; START di Musik menghentikan." },
         { "Salin, pindah dan hapus file; backup atau hapus", "save data. Tanpa PC." },
         { "Nyalakan atau matikan plugin ARK. Berlaku",       "setelah PSP di-restart." },
         { "Tampilan & Suara, Game, Sistem (USB, boot, info)", "dan Daya. Pintasan: /\\" },
@@ -273,7 +275,7 @@ void autostart_last_game(void) {
 }
 
 // Same order as menu[]; OPEN_POWER is only reachable through START.
-enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_POWER };
+enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_MUSIC, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_POWER };
 
 void home_screen(int safe_mode) {
     UiList list = { 0, 0 };
@@ -303,6 +305,7 @@ void home_screen(int safe_mode) {
             switch (open) {
             case OPEN_GAME:     games_screen(); break;
             case OPEN_HOMEBREW: homebrew_screen(); break;
+            case OPEN_MUSIC:    music_screen(); break;
             case OPEN_FILES:    files_screen(); break;
             case OPEN_PLUGINS:  plugin_manager_screen(); break;
             case OPEN_SETTINGS: settings_screen(); break;
