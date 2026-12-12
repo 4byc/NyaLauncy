@@ -82,6 +82,65 @@ static void circle(int r, u32 col) {
     }
 }
 
+
+// ---------- the theme's own Nya scene, after the logo ----------
+// Each frame is 4 lines of 20 columns, printed small and then doubled.
+#define SC_W 20
+#define SC_H 4
+#define SC_X 14                         // cell column; doubled it is centered
+#define SC_Y 8
+
+typedef struct { const char *l[SC_H]; int frames; } Shot;
+typedef struct { Shot shot[5]; int lead[SC_H]; } Scene;   // lead: color per line
+
+enum { C_ACC, C_ACC2, C_TXT, C_DIM, C_WARN };
+
+static const Scene scenes[THEME_COUNT] = {
+    {   // Classic: Professor Nya reads, pushes up her glasses, closes the book
+        { { { "   /\\_/\\            ", "  ( o-o )    _____  ", "  (  _  )   |C    | ", " __u___u____|_ASM_|_" }, 40 },
+          { { "   /\\_/\\            ", "  ( 0-0 )/   _____  ", "  (  _  )   |C    | ", " __u___u____|_ASM_|_" }, 30 },
+          { { "   /\\_/\\       *    ", "  ( ^-o )           ", "  (  w  )   [=====] ", " __u___u____[=====]_" }, 50 } },
+        { C_ACC, C_ACC, C_TXT, C_WARN } },
+    {   // Midnight: Dreamer Nya sleeps on the moon, yawns, wakes up
+        { { { "   /\\_/\\  z Z       ", "  ( -.- )           ", " (__u___u__)        ", "  \\________/        " }, 40 },
+          { { "   /\\_/\\     Z      ", "  ( -.- )  z        ", " (__u___u__)        ", "  \\________/        " }, 25 },
+          { { "   /\\_/\\            ", "  ( >O< )  ~yawn~   ", " (__u___u__)        ", "  \\________/        " }, 35 },
+          { { "   /\\_/\\       *    ", "  ( o.o )  *     *  ", " (__u___u__)        ", "  \\________/        " }, 40 } },
+        { C_ACC, C_ACC, C_TXT, C_WARN } },
+    {   // Sakura: Tea Nya sips her ocha
+        { { { "   /\\_/\\     ) )    ", "  ( o.o )    c[_]   ", " /(  _  )\\ ======== ", " ~~u~~~u~~~~~~~~~~~~" }, 35 },
+          { { "   /\\_/\\  ) )       ", "  ( -.- )c[_]       ", " /(  3  )\\ ======== ", " ~~u~~~u~~~~~~~~~~~~" }, 50 },
+          { { "   /\\_/\\     ) )    ", "  ( ^w^ )    c[_]   ", " /(  w  )\\ ======== ", " ~~u~~~u~~~~~~~~~~~~" }, 45 } },
+        { C_ACC, C_ACC, C_TXT, C_DIM } },
+    {   // Matrix: Hacker Nya types the boot command
+        { { { "   /\\_/\\            ", "  ( 0.1 )  > _      ", " (  _  )_[=======]  ", " [#################]" }, 20 },
+          { { "   /\\_/\\            ", "  ( 0.1 )  > bo_    ", " (  _  )_[=======]  ", " [#################]" }, 15 },
+          { { "   /\\_/\\            ", "  ( 1.0 )  > boot n_", " (  _  )_[=======]  ", " [#################]" }, 15 },
+          { { "   /\\_/\\            ", "  ( 0.1 )  > boot ny", " (  _  )_[=======]  ", " [#################]" }, 20 },
+          { { "   /\\_/\\            ", "  ( 1.1 )  [ OK ]   ", " (  w  )_[=======]  ", " [#################]" }, 45 } },
+        { C_ACC, C_ACC2, C_TXT, C_DIM } },
+};
+
+static u32 lead_col(int c) {
+    switch (c) {
+    case C_ACC:  return COL_ACCENT;
+    case C_ACC2: return COL_ACCENT2;
+    case C_DIM:  return COL_DIM;
+    case C_WARN: return COL_WARN;
+    default:     return COL_TEXT;
+    }
+}
+
+static void draw_shot(const Scene *s, const Shot *sh) {
+    fx_clear();                         // no particle gets doubled with the art
+    for (int r = 0; r < SC_H; r++) {
+        pspDebugScreenSetXY(SC_X, SC_Y + r);
+        ui_color(lead_col(s->lead[r]), COL_BG);
+        printf("%-20.20s", sh->l[r]);
+    }
+    ui_px_scale2(SC_X * UI_CELL_W, SC_Y * UI_CELL_H, SC_W * UI_CELL_W, SC_H * UI_CELL_H);
+}
+
 static void center_text(int row, const char *s, u32 col) {
     pspDebugScreenSetXY((68 - (int)strlen(s)) / 2, row);
     ui_color(col, COL_BG);
@@ -147,14 +206,27 @@ void intro_play(void) {
     }
     draw_logo(COL_ACCENT);
 
-    // 4. The name fades in under it
-    for (int f = 0; f <= 20; f++) {
-        center_text(19, "N y a L a u n c y", mix(COL_BG, COL_TITLE, f * 256 / 20));
-        if (f >= 8)
-            center_text(21, "Compact Launcher for PSP Go", mix(COL_BG, COL_DIM, (f - 8) * 256 / 12));
+    // 4. The logo fades away and the theme's Nya scene plays; the name
+    //    fades in under it
+    for (int f = 0; f <= 10; f++) {
+        draw_logo(mix(COL_ACCENT, COL_BG, f * 256 / 10));
         if (frame(&n)) goto done;
     }
-    for (int f = 0; f < 40; f++) if (frame(&n)) goto done;
+    ui_px_rect(LX - 2, LY - 2, LOGO_W * SCALE + 4, LOGO_H * SCALE + 4, COL_BG);
+    {
+        const Scene *s = &scenes[g_theme >= 0 && g_theme < THEME_COUNT ? g_theme : 0];
+        int t = 0;
+        for (int k = 0; k < 5 && s->shot[k].frames; k++) {
+            draw_shot(s, &s->shot[k]);
+            for (int f = 0; f < s->shot[k].frames; f++, t++) {
+                if (t <= 20) center_text(19, "N y a L a u n c y", mix(COL_BG, COL_TITLE, t * 256 / 20));
+                if (t >= 8 && t <= 20)
+                    center_text(21, "Compact Launcher for PSP Go", mix(COL_BG, COL_DIM, (t - 8) * 256 / 12));
+                if (frame(&n)) goto done;
+            }
+        }
+    }
+    for (int f = 0; f < 20; f++) if (frame(&n)) goto done;
 done:
     fx_clear();
     ui_fx_header();
