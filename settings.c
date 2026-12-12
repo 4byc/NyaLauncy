@@ -13,14 +13,14 @@
 
 #define printf pspDebugScreenPrintf
 
-#define SETTINGS_COUNT 13
-enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_BACK };
+#define SETTINGS_COUNT 14
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_BACK };
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -36,6 +36,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "ARK launcher, XMB, restart, sleep or shut down.",
         "For testing new builds: shows Reload NyaLauncy in Power.",
         "Colors of every screen: Classic, Midnight, Sakura or Matrix.",
+        "Nya's short animation when NyaLauncy starts. Any button skips it.",
         "Back to the main menu.",
     },
     {
@@ -51,6 +52,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Launcher ARK, XMB, restart, tidur atau matikan.",
         "Untuk tes build baru: tampilkan Muat ulang NyaLauncy di Daya.",
         "Warna semua layar: Classic, Midnight, Sakura atau Matrix.",
+        "Animasi singkat Nya saat NyaLauncy dibuka. Tombol apa saja melewatinya.",
         "Kembali ke menu utama.",
     },
 };
@@ -136,7 +138,7 @@ static const char *group_desc[LANG_COUNT][GROUP_COUNT] = {
     },
 };
 
-static const int look_items[]   = { SET_THEME, SET_SOUND, SET_LANG, SET_IDLE, SET_NERD, SET_BACK };
+static const int look_items[]   = { SET_THEME, SET_INTRO, SET_SOUND, SET_LANG, SET_IDLE, SET_NERD, SET_BACK };
 static const int game_items[]   = { SET_CLOCK, SET_AUTO, SET_BACK };
 static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_DEV, SET_BACK };
 #define N_ITEMS(a) (int)(sizeof(a) / sizeof(a[0]))
@@ -163,6 +165,7 @@ static void group_screen(int group, const int *items, int count) {
             case SET_AUTO:  g_autostart = !g_autostart; note = save_setting(); break;
             case SET_DEV:   g_dev = !g_dev; note = save_setting(); break;
             case SET_THEME: g_theme = (g_theme + 1) % THEME_COUNT; note = save_setting(); break;
+            case SET_INTRO: g_intro = !g_intro; note = save_setting(); break;
             case SET_SOUND:
                 g_sound = !g_sound;
                 note = save_setting();
@@ -190,6 +193,7 @@ static void group_screen(int group, const int *items, int count) {
                 case SET_CLOCK: clock_label(clock, label, sizeof(label)); ui_item(s, "%s: %s", name, label); break;
                 case SET_SOUND: ui_item(s, "%s: %s", name, g_sound ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_THEME: ui_item(s, "%s: %s", name, UI_THEME.name); break;
+                case SET_INTRO: ui_item(s, "%s: %s", name, g_intro ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_DEV:   ui_item(s, "%s: %s", name, g_dev ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_BOOT:  ui_item(s, "%s: %s", name, bootmode_is_on() ? L("On", "Nyala") : L("Off", "Mati")); break;
                 default:        ui_item(s, "%s", name);

@@ -24,4 +24,9 @@ int pbp_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *ca
 // Returns 0 on success, <0 if missing or malformed.
 int sfo_get_string(const unsigned char *sfo, int size, const char *key, char *out, int cap);
 
+// Where ICON0.PNG is: inside a plain ISO (PSP_GAME/ICON0.PNG) or an
+// EBOOT.PBP. Returns 0 and the byte offset and size, or <0 if there is none.
+int iso_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
+int pbp_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
+
 #endif

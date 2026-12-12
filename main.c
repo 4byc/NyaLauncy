@@ -14,9 +14,10 @@
 #include "sound.h"
 #include "lang.h"
 #include "config.h"
+#include "intro.h"
 #include "fsutil.h"
 
-PSP_MODULE_INFO("NyaLauncy", 0, 1, 52);
+PSP_MODULE_INFO("NyaLauncy", 0, 1, 60);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf pspDebugScreenPrintf
@@ -146,6 +147,7 @@ int main(int argc, char *argv[]) {
     }
 
     sound_init();
+    if (!safe && !mark[0]) intro_play();
     sound_play(SND_MEOW);       // Nya says hi
     home_screen(safe);          // never returns
     return 0;

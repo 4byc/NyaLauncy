@@ -123,3 +123,26 @@ int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id
     if (id) { if (sfo_get_string(sfo, sfo_size, "DISC_ID", id, id_cap) < 0) id[0] = '\0'; }
     return ok ? 0 : -6;
 }
+
+int iso_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size) {
+    unsigned char pvd[SECTOR];
+    if (rd(ctx, 16 * SECTOR, pvd, SECTOR) != SECTOR) return -1;
+    if (pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5) != 0) return -2;
+    unsigned int root_lba = le32(pvd + 156 + 2), root_size = le32(pvd + 156 + 10);
+    unsigned int dir_lba, dir_size, lba;
+    if (find_entry(rd, ctx, root_lba, root_size, "PSP_GAME", 1, &dir_lba, &dir_size) < 0) return -3;
+    if (find_entry(rd, ctx, dir_lba, dir_size, "ICON0.PNG", 0, &lba, size) < 0) return -4;
+    *off = lba * SECTOR;
+    return 0;
+}
+
+int pbp_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size) {
+    unsigned char hdr[20];
+    if (rd(ctx, 0, hdr, sizeof(hdr)) != (int)sizeof(hdr)) return -1;
+    if (memcmp(hdr, "\0PBP", 4) != 0) return -2;
+    unsigned int a = le32(hdr + 12), b = le32(hdr + 16);
+    if (b <= a) return -3;                       // no ICON0
+    *off = a;
+    *size = b - a;
+    return 0;
+}

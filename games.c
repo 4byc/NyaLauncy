@@ -32,6 +32,8 @@
 
 #include "games_int.h"
 #include "work.h"
+#include "icon.h"
+#include "search.h"
 
 static Game games[MAX_GAMES];
 static int game_count;
@@ -328,11 +330,12 @@ void games_title_of(const char *path, char *out, int cap) {
 // ---------- screen ----------
 static int view[MAX_GAMES];         // indices into games[] for the category
 static int view_count;
+static char query[24];              // search text, "" = show all
 
 static void build_view(void) {
     view_count = 0;
     for (int i = 0; i < game_count; i++)
-        if (in_cat(&games[i], cat)) view[view_count++] = i;
+        if (in_cat(&games[i], cat) && search_match(games[i].name, query)) view[view_count++] = i;
 }
 
 static void loading(void) {
@@ -420,6 +423,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
     int total_saves = 0;
     int n_saves = find_saves(g->id, saves, MAX_SAVES, &total_saves);
     int has_id = g->id[0] != 0;
+    icon_load(g->path);
     char version[16] = "";
     SceUID vfd = sceIoOpen(g->path, PSP_O_RDONLY, 0);
     if (vfd >= 0) {
@@ -490,7 +494,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
         if (dirty) {
             dirty = 0;
             ui_header("Game");
-            ui_color(COL_ACCENT2, COL_BG); printf(" %-60.60s\n", g->name);
+            ui_color(COL_ACCENT2, COL_BG); printf(" %-54.54s\n", g->name);
             ui_color(COL_DIM, COL_BG);
             char size[16];
             size_str(g->size, size, sizeof(size));
@@ -540,6 +544,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             ui_item(list.sel == IT_RESCAN, "%s", L("Read all game titles again", "Baca ulang semua judul game"));
             ui_note(note);
             ui_footer(L("X choose   O back   L+R USB", "X pilih   O kembali   L+R USB"));
+            icon_draw(480 - 72 - 6, 8 * UI_ROW_CONTENT, 1);
         }
         sceDisplayWaitVblankStart();
     }
@@ -576,12 +581,31 @@ void games_screen(void) {
     UiList list = { 0, 0 };
     UiNote note = NO_NOTE;
     int dirty = 1;
+    int sel_frames = -1;                // SELECT tapped: search (held: Nerd Mode)
     rescan(&list, 0);
 
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) dirty = 1;
-        if (p & PSP_CTRL_CIRCLE) return;
+        if (p & PSP_CTRL_CIRCLE) {
+            if (!query[0]) return;
+            query[0] = 0;                  // first O clears the search
+            build_view(); list.sel = list.top = 0; dirty = 1;
+        }
+        if (p & PSP_CTRL_SELECT) sel_frames = 0;
+        if (sel_frames >= 0) {
+            SceCtrlData pad;
+            sceCtrlPeekBufferPositive(&pad, 1);
+            if (pad.Buttons & PSP_CTRL_SELECT) { if (++sel_frames > 40) sel_frames = -1; }
+            else {
+                sel_frames = -1;
+                static const char *names[MAX_GAMES];
+                int n = 0;
+                for (int i = 0; i < game_count; i++) if (in_cat(&games[i], cat)) names[n++] = games[i].name;
+                if (search_screen(query, sizeof(query), names, n)) { build_view(); list.sel = list.top = 0; }
+                dirty = 1;
+            }
+        }
         if (p & (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)) {      // L+R together is USB (handled by ui)
             int n = cat_count();
             cat = (p & PSP_CTRL_LTRIGGER) ? (cat + n - 1) % n : (cat + 1) % n;
@@ -640,6 +664,7 @@ void games_screen(void) {
             ui_color(COL_DIM, COL_BG);     printf("< L  ");
             ui_color(COL_ACCENT2, COL_BG); printf("%s", cat_name(cat));
             ui_color(COL_DIM, COL_BG);     printf(" (%d)  R >   %d/%d", view_count, cat + 1, cat_count());
+            if (query[0]) { ui_color(COL_ACCENT, COL_BG); printf("  \"%.12s\"", query); }
             pspDebugScreenSetXY(UI_COLS - 22, UI_ROW_CONTENT);
             printf(L("sort: %-16.16s\n\n", "urut: %-16.16s\n\n"), sort_name());
             ui_color(COL_TEXT, COL_BG);
@@ -660,8 +685,8 @@ void games_screen(void) {
                 }
                 draw_details(&games[view[list.sel]], note);
             }
-            ui_footer(L("X play  /\\ info  [] pin  L/R category  START sort  O back",
-                        "X main  /\\ info  [] pin  L/R kategori  START urut  O kembali"));
+            ui_footer(L("X play  /\\ info  [] pin  L/R cat  START sort  SEL find  O back",
+                        "X main  /\\ info  [] pin  L/R kat  START urut  SEL cari  O kembali"));
         }
         sceDisplayWaitVblankStart();
     }
