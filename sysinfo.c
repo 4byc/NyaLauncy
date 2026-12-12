@@ -78,7 +78,7 @@ static void draw(int full) {
     if (full) {
         ui_header(L("System Info", "Info Sistem"));
         ui_note(NOTE(NOTE_INFO, L("Refreshes every second.", "Diperbarui tiap detik.")));
-        ui_footer(L("O back   L+R USB", "O kembali   L+R USB"));
+        ui_footer(L("O back", "O kembali"));
     }
     pspDebugScreenSetXY(0, UI_ROW_CONTENT);
     ui_color(COL_TEXT, COL_BG);

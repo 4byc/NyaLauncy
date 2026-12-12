@@ -394,9 +394,9 @@ static void draw(UiList *list, UiNote note) {
                                  "Folder penuh: hanya 256 item pertama yang tampil."));
     ui_note(note);
     if (tab == TAB_SAVE)
-        ui_footer(L("/\\ actions   L/R tab   O back   L+R USB", "/\\ aksi   L/R tab   O kembali   L+R USB"));
+        ui_footer(L("/\\ actions   L/R tab   O back", "/\\ aksi   L/R tab   O kembali"));
     else
-        ui_footer(L("X open   /\\ actions   L/R tab   O up   L+R USB", "X buka   /\\ aksi   L/R tab   O naik   L+R USB"));
+        ui_footer(L("X open   /\\ actions   L/R tab   O up", "X buka   /\\ aksi   L/R tab   O naik"));
 }
 
 void files_screen(void) {

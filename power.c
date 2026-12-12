@@ -182,7 +182,7 @@ void power_screen(void) {
                 ui_note(NOTE(NOTE_WARN, L("USB is on: it will be turned off first. Eject on your PC!",
                                           "USB menyala: akan dimatikan dulu. Eject di PC-mu!")));
             }
-            ui_footer(L("X select   O back   L+R USB", "X pilih   O kembali   L+R USB"));
+            ui_footer(L("X select   O back", "X pilih   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }

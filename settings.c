@@ -210,8 +210,8 @@ static void group_screen(int group, const int *items, int count) {
             printf(" %s\n", settings_desc[g_lang][items[list.sel]]);
             ui_note(note);
             ui_color(COL_TEXT, COL_BG);
-            ui_footer(L("X open/change   O back   L+R USB   hold SELECT Nerd Mode",
-                        "X buka/ganti   O kembali   L+R USB   tahan SELECT Nerd Mode"));
+            ui_footer(L("X open/change   O back",
+                        "X buka/ganti   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }
@@ -246,8 +246,8 @@ void settings_screen(void) {
             ui_color(COL_DIM, COL_BG);
             printf(" %s\n", group_desc[g_lang][list.sel]);
             ui_color(COL_TEXT, COL_BG);
-            ui_footer(L("X open   O back   L+R USB   hold SELECT Nerd Mode",
-                        "X buka   O kembali   L+R USB   tahan SELECT Nerd Mode"));
+            ui_footer(L("X open   O back",
+                        "X buka   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }

@@ -283,9 +283,19 @@ void ui_footer(const char *fmt, ...) {
     ui_color(COL_LINE, COL_BG);
     for (int i = 0; i < COLS - 1; i++) printf("-");
     pspDebugScreenSetXY(0, UI_ROW_FOOTER);
+    // "X play   O back": groups are split by 3 spaces; in each group the
+    // first word is the button (accent color) and the rest its action (dim).
+    // Stop one column short of the edge so the cursor never wraps to row 0.
+    int col = 1, key = 1;
+    printf(" ");
+    for (const char *p = buf; *p && col < COLS - 1; p++, col++) {
+        if (p[0] == ' ' && p[1] == ' ' && p[2] == ' ') key = 1;
+        else if (*p == ' ' && key && p > buf && p[-1] != ' ') key = 0;
+        ui_color(*p != ' ' && key ? COL_ACCENT2 : COL_DIM, COL_BG);
+        printf("%c", *p);
+    }
     ui_color(COL_DIM, COL_BG);
-    // Stop one column short of the edge so the cursor never wraps to row 0
-    printf(" %-*.*s", COLS - 2, COLS - 2, buf);
+    while (col++ < COLS - 1) printf(" ");
     normal();
 }
 

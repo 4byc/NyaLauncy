@@ -148,23 +148,20 @@ static void draw_panel(void) {
         ui_bar(PANEL_X, y, L("Battery", "Baterai"), scePowerGetBatteryLifePercent(), pad, 1);
     }
 
-    ui_color(COL_LINE, COL_BG);
-    for (int r = 5; r <= 14; r++) { pspDebugScreenSetXY(MENU_W, r); printf("|"); }
 }
 
 static void draw_menu(int sel) {
     for (int i = 0; i < MENU_COUNT; i++)
         ui_item_at(0, 5 + i, MENU_W - 1, i == sel, menu[g_lang][i]);
 
-    // Description of the selected item
+    // Description of the selected item, as a section like on other screens
     pspDebugScreenSetXY(0, 17);
-    ui_color(COL_LINE, COL_BG);
-    for (int i = 0; i < 67; i++) printf("-");
+    ui_color(COL_BG, COL_BG); printf("%-66s", "");
+    pspDebugScreenSetXY(0, 17);
+    ui_section(menu[g_lang][sel]);
     pspDebugScreenSetXY(1, 18);
-    ui_color(COL_ACCENT2, COL_BG); printf("%-66.66s", menu[g_lang][sel]);
+    ui_color(COL_DIM, COL_BG);    printf("%-66.66s", menu_desc[g_lang][sel][0]);
     pspDebugScreenSetXY(1, 19);
-    ui_color(COL_TEXT, COL_BG);    printf("%-66.66s", menu_desc[g_lang][sel][0]);
-    pspDebugScreenSetXY(1, 20);
     printf("%-66.66s", menu_desc[g_lang][sel][1]);
 }
 
@@ -377,12 +374,12 @@ void home_screen(int safe_mode) {
         int talking = qframes < 120;        // Nya talks for 2 s after each new remark
         if (full) {
             full = nav = 0;
-            ui_header("");
+            ui_header(L("Home", "Beranda"));
             draw_panel();
             draw_menu(list.sel);
             draw_status(safe_mode, tip);
-            ui_footer(L("X open   /\\ Settings   START Power   L+R USB   SELECT Nerd",
-                        "X buka   /\\ Pengaturan   START Daya   L+R USB   SELECT Nerd"));
+            ui_footer(L("X open   /\\ Settings   START Power",
+                        "X buka   /\\ Pengaturan   START Daya"));
             draw_bubble(quote);
             draw_nya(t, talking);
             if (!booted) { app_boot_ok(); booted = 1; }     // the menu is up: startup worked

@@ -556,7 +556,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             int y0 = pspDebugScreenGetY();
             for (int i = 0; i < IT_COUNT; i++) ui_item_at(0, y0 + i, w + 1, list.sel == i, labels[i]);
             ui_note(note);
-            ui_footer(L("X choose   O back   L+R USB", "X pilih   O kembali   L+R USB"));
+            ui_footer(L("X choose   O back", "X pilih   O kembali"));
             if (g_preview) {
                 icon_draw(PIC_ICON0, 480 - 144 - 6, 8 * UI_ROW_CONTENT, 144, 80);
                 icon_draw(PIC_PIC1, 480 - 144 - 6, 8 * (UI_ROW_CONTENT + 11), 144, 82);

@@ -166,8 +166,8 @@ void homebrew_screen(void) {
                     ui_note(NOTE(NOTE_INFO, L("List full: only the first 128 apps are shown.",
                                               "Daftar penuh: hanya 128 aplikasi pertama yang tampil.")));
             }
-            ui_footer(L("X launch   /\\ rescan   O back   L+R USB",
-                        "X jalankan   /\\ pindai   O kembali   L+R USB"));
+            ui_footer(L("X launch   /\\ rescan   O back",
+                        "X jalankan   /\\ pindai   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }

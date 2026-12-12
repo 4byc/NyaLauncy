@@ -185,8 +185,8 @@ void plugin_manager_screen(void) {
                 ui_color(COL_TEXT, COL_BG);
             }
             ui_note(note);
-            ui_footer(L("X on/off   START save   O back   L+R USB",
-                        "X on/off   START simpan   O kembali   L+R USB"));
+            ui_footer(L("X on/off   START save   O back",
+                        "X on/off   START simpan   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }

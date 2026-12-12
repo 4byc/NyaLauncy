@@ -214,7 +214,7 @@ void usb_screen(void) {
                                              "Gagal menyalakan USB (kode 0x%08X)."), last_err);
                 ui_note(NOTE(NOTE_ERROR, err));
             }
-            ui_footer(L("X %s   O back   L+R USB", "X %s   O kembali   L+R USB"),
+            ui_footer(L("X %s   O back", "X %s   O kembali"),
                       usb_on ? L("turn USB off", "matikan USB") : L("turn USB on", "nyalakan USB"));
             draw_art(mode, tick);
         }
