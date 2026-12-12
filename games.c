@@ -28,10 +28,14 @@
 
 #define MAX_GAMES 256
 #define MAX_CATS  32
-#define LIST_ROWS (UI_LIST_ROWS - 2)    // rows 7..26, under the category line
-#define LIST_PIC_X (480 - 144 - 6)      // game picture right of the list
+#define LIST_TOP  6                     // first list row, inside the left frame
+#define LIST_ROWS 20                    // rows 6..25; frames on rows 5 and 26
+#define LIST_W    32                    // list text columns 1..32
+#define PANEL_COL 37                    // right panel text, columns 37..65
+#define PANEL_W   29
+#define LIST_PIC_X 288                  // picture centred in the right frame
 #define PAGE_TEXT_W 45                  // game page text, left of the pictures
-#define LIST_PIC_Y (8 * (UI_ROW_CONTENT + 3))
+#define LIST_PIC_Y (LIST_TOP * 8 + 4)
 
 #include "games_int.h"
 #include "work.h"
@@ -569,8 +573,6 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
 // Details of the selected game, and either a note or its play statistics.
 // The panel right of the list: the selected game's picture (drawn by the
 // caller) and, under it, its name, ID, storage, size and play count.
-#define PANEL_COL 48
-#define PANEL_W   19
 static void panel_line(int row, u32 col, const char *text) {
     pspDebugScreenSetXY(PANEL_COL, row);
     ui_color(col, COL_BG);
@@ -578,8 +580,8 @@ static void panel_line(int row, u32 col, const char *text) {
 }
 
 static void draw_details(const Game *g, UiNote note) {
-    int top = UI_ROW_CONTENT + 2 + (g_preview ? 11 : 0);
-    int last = UI_ROW_CONTENT + 2 + LIST_ROWS - 1;
+    int top = LIST_TOP + (g_preview ? 12 : 0);
+    int last = LIST_TOP + LIST_ROWS - 1;
     for (int r = top; r <= last; r++) panel_line(r, COL_TEXT, "");
     int row = top;
     // Name, up to three lines
@@ -719,42 +721,46 @@ void games_screen(void) {
             ui_list_scroll(&list, view_count, LIST_ROWS);
 
             ui_header("Game");
-            // One line: L< category (count) >R  |  START sort  |  "search"
-            ui_color(COL_DIM, COL_BG);     printf(" L< ");
-            ui_color(COL_ACCENT2, COL_BG); printf("%s", cat_name(cat));
-            ui_color(COL_DIM, COL_BG);     printf(" (%d) >R", view_count);
-            ui_color(COL_LINE, COL_BG);    printf("  |  ");
-            ui_color(COL_DIM, COL_BG);     printf("START %s", sort_name());
-            if (query[0]) {
-                ui_color(COL_LINE, COL_BG);   printf("  |  ");
-                ui_color(COL_ACCENT, COL_BG); printf("\"%.12s\"", query);
+            // Category tabs in the header, then two framed panels:
+            // the list on the left, the selected game on the right.
+            {
+                static const char *tab_names[64];
+                int n = cat_count();
+                if (n > 64) n = 64;
+                for (int i = 0; i < n; i++) tab_names[i] = cat_name(i);
+                ui_tabs(tab_names, n, cat, view_count);
             }
-            printf("\n\n");
             ui_color(COL_TEXT, COL_BG);
             if (view_count == 0) {
+                pspDebugScreenSetXY(2, LIST_TOP);
                 if (cat == CAT_FAV)
-                    printf(L("No favorites yet. Press [] on a game to pin it.\n",
-                             "Belum ada favorit. Tekan [] pada game untuk menyematkan.\n"));
+                    printf(L("No favorites yet.", "Belum ada favorit."));
                 else {
-                    printf(L("No ISO/CSO/ZSO files found in:\n", "Tidak ada file ISO/CSO/ZSO di:\n"));
-                    printf("  ef0:/ISO  (internal)\n  ms0:/ISO  (Memory Stick)\n");
-                    printf(L("\nTip: folders inside ISO/ become categories.\n",
-                             "\nTip: folder di dalam ISO/ menjadi kategori.\n"));
+                    printf(L("No ISO/CSO/ZSO in:", "Tidak ada ISO/CSO/ZSO di:"));
+                    pspDebugScreenSetXY(2, LIST_TOP + 1); printf("ef0:/ISO  (internal)");
+                    pspDebugScreenSetXY(2, LIST_TOP + 2); printf("ms0:/ISO  (Memory Stick)");
                 }
             } else {
-                int width = PANEL_COL - 1;              // the panel is on the right
                 for (int i = list.top; i < view_count && i < list.top + LIST_ROWS; i++) {
                     const Game *g = &games[view[i]];
                     char row[UI_COLS + 1];
-                    snprintf(row, sizeof(row), "%s %s", g->fav ? "*" : g->recent >= 0 ? "+" : " ", g->name);
-                    ui_item_at(0, UI_ROW_CONTENT + 2 + (i - list.top), width, i == list.sel, row);
-                }
-                if (g_preview) {                         // an old game's picture never shows
-                    const char *cur = games[view[list.sel]].path;
-                    if (!icon_is(PIC_ICON0, cur)) icon_free(PIC_ICON0);
-                    icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
+                    snprintf(row, sizeof(row), "%s%s", g->fav ? "* " : "", g->name);
+                    ui_item_at(1, LIST_TOP + (i - list.top), LIST_W, i == list.sel, row);
                 }
                 draw_details(&games[view[list.sel]], note);
+            }
+            char ltitle[40];
+            if (query[0]) snprintf(ltitle, sizeof(ltitle), "%s \"%.10s\"", sort_name(), query);
+            else          snprintf(ltitle, sizeof(ltitle), "START: %s", sort_name());
+            ui_frame(0, LIST_TOP - 1, LIST_W + 1, LIST_TOP + LIST_ROWS, ltitle);
+            if (view_count > 0) {
+                const Game *sg = &games[view[list.sel]];
+                ui_frame(PANEL_COL - 2, LIST_TOP - 1, UI_COLS - 1, LIST_TOP + LIST_ROWS,
+                         sg->internal ? L("Internal", "Internal") : "Memory Stick");
+                if (g_preview) {                         // an old game's picture never shows
+                    if (!icon_is(PIC_ICON0, sg->path)) icon_free(PIC_ICON0);
+                    icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
+                }
             }
             ui_footer(L("X play   /\\ details   [] pin   SELECT search   O back",
                         "X main   /\\ detail   [] pin   SELECT cari   O kembali"));

@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.71"
+#define NYA_VERSION "v0.72"
 
 // Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
 // saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.
@@ -68,6 +68,18 @@ void ui_bar(int x, int y, const char *label, int pct, const char *suffix, int hi
 void ui_note(UiNote note);
 void ui_note_silent(UiNote note);   // same, without the warning sound
 void ui_section(const char *name);
+
+// Pixel drawing on top of the text screen (the font is ASCII only).
+#define UI_CELL_W 7
+#define UI_CELL_H 8
+void ui_px_rect(int x, int y, int w, int h, u32 color);
+// A thin frame through the middle of the border cells c0..c1 x r0..r1, with
+// an optional title on its top line. Text must stay inside the frame.
+void ui_frame(int c0, int r0, int c1, int r1, const char *title);
+// A small right-pointing triangle in one cell (the list cursor).
+void ui_px_arrow(int col, int row, u32 color);
+// Category tabs on the header's third row, the current one highlighted.
+void ui_tabs(const char *const *names, int count, int sel, int n_sel);
 void ui_marquee(int x, int y, int width, const char *text, int offset);
 void ui_color(u32 fg, u32 bg);
 void ui_wait_button(void);

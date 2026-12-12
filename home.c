@@ -70,7 +70,7 @@ static const char *tips[LANG_COUNT][TIP_COUNT] = {
 };
 
 #define MENU_W   24         // menu column width
-#define PANEL_X  26         // right panel column
+#define PANEL_X  27         // right panel text, inside its frame
 
 typedef struct {
     int games_int, games_ms, homebrew, plugins_on, plugins_off;
@@ -112,6 +112,7 @@ static void storage_bar(int y, const char *label, const char *dev, const char *m
 }
 
 static void draw_panel(void) {
+    ui_frame(PANEL_X - 2, 4, UI_COLS - 1, 15, L("Status", "Status"));
     int y = 5;
     pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Library", "Koleksi"));
     pspDebugScreenSetXY(PANEL_X, y++);
@@ -151,18 +152,19 @@ static void draw_panel(void) {
 }
 
 static void draw_menu(int sel) {
+    // Menu in its own frame on the left
     for (int i = 0; i < MENU_COUNT; i++)
-        ui_item_at(0, 5 + i, MENU_W - 1, i == sel, menu[g_lang][i]);
+        ui_item_at(1, 5 + i, MENU_W - 2, i == sel, menu[g_lang][i]);
+    ui_frame(0, 4, MENU_W - 1, 5 + MENU_COUNT, "Menu");
 
-    // Description of the selected item, as a section like on other screens
-    pspDebugScreenSetXY(0, 17);
-    ui_color(COL_BG, COL_BG); printf("%-66s", "");
-    pspDebugScreenSetXY(0, 17);
-    ui_section(menu[g_lang][sel]);
-    pspDebugScreenSetXY(1, 18);
-    ui_color(COL_DIM, COL_BG);    printf("%-66.66s", menu_desc[g_lang][sel][0]);
-    pspDebugScreenSetXY(1, 19);
-    printf("%-66.66s", menu_desc[g_lang][sel][1]);
+    // Description of the selected item, framed, titled with its name
+    pspDebugScreenSetXY(0, 16);
+    ui_color(COL_BG, COL_BG); printf("%-67s", "");
+    pspDebugScreenSetXY(2, 17);
+    ui_color(COL_TEXT, COL_BG); printf("%-63.63s", menu_desc[g_lang][sel][0]);
+    pspDebugScreenSetXY(2, 18);
+    ui_color(COL_DIM, COL_BG);  printf("%-63.63s", menu_desc[g_lang][sel][1]);
+    ui_frame(0, 16, UI_COLS - 1, 19, menu[g_lang][sel]);
 }
 
 // Nya the NerdCat: an animated ASCII mascot that blinks, talks and swishes

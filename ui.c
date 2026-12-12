@@ -303,8 +303,10 @@ void ui_footer(const char *fmt, ...) {
 static void item_row(int selected, int width, const char *buf) {
     int w = width - 3;
     if (selected) {
-        ui_color(COL_ACCENT, COL_SEL); printf(" > ");
-        ui_color(COL_TEXT, COL_SEL);   printf("%-*.*s", w, w, buf);
+        // A solid bar with a drawn triangle; the rest of the list is dimmer
+        int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
+        ui_color(COL_TITLE, COL_SEL); printf("   %-*.*s", w, w, buf);
+        ui_px_arrow(x + 1, y, COL_ACCENT);
     } else {
         ui_color(COL_TEXT, COL_BG);    printf("   %-*.*s", w, w, buf);
     }
@@ -385,3 +387,69 @@ const UiTheme ui_themes[THEME_COUNT] = {
     { "Sakura",   0x00281830, 0x00704090, 0x00F8F0F8, 0x00B0A0B0, 0x00705080, 0x00FFFFFF, 0x00D0A0FF, 0x00F0E0FF, 0x0090E0A0, 0x0060D0FF, 0x006060FF },
     { "Matrix",   0x00000800, 0x00004000, 0x0080FF80, 0x00309030, 0x00205020, 0x00C0FFC0, 0x0040FF40, 0x00FFFF60, 0x0040FF40, 0x0040FFFF, 0x004040FF },
 };
+
+// ---------- pixel frames ----------
+// The debug font is ASCII only, so frames are drawn as thin lines straight
+// into the frame buffer. A character cell is UI_CELL_W x UI_CELL_H pixels.
+static u32 *vram_px(int *stride) {
+    void *top; int fmt;
+    sceDisplayGetFrameBuf(&top, stride, &fmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
+    if (!top || fmt != PSP_DISPLAY_PIXEL_FORMAT_8888) return NULL;
+    return (u32 *)((u32)top | 0x40000000);
+}
+
+void ui_px_rect(int x, int y, int w, int h, u32 color) {
+    int stride;
+    u32 *v = vram_px(&stride);
+    if (!v) return;
+    for (int j = y; j < y + h; j++) {
+        if (j < 0 || j >= 272) continue;
+        for (int i = x; i < x + w; i++)
+            if (i >= 0 && i < 480) v[j * stride + i] = 0xFF000000 | color;
+    }
+}
+
+void ui_frame(int c0, int r0, int c1, int r1, const char *title) {
+    // The line runs through the middle of the border cells
+    int x0 = c0 * UI_CELL_W + UI_CELL_W / 2, x1 = c1 * UI_CELL_W + UI_CELL_W / 2;
+    int y0 = r0 * UI_CELL_H + UI_CELL_H / 2, y1 = r1 * UI_CELL_H + UI_CELL_H / 2;
+    if (x1 > 478) x1 = 478;
+    u32 c = COL_LINE;
+    ui_px_rect(x0 + 2, y0, x1 - x0 - 3, 1, c);          // top, bottom (rounded corners)
+    ui_px_rect(x0 + 2, y1, x1 - x0 - 3, 1, c);
+    ui_px_rect(x0, y0 + 2, 1, y1 - y0 - 3, c);          // left, right
+    ui_px_rect(x1, y0 + 2, 1, y1 - y0 - 3, c);
+    ui_px_rect(x0 + 1, y0 + 1, 1, 1, c); ui_px_rect(x1 - 1, y0 + 1, 1, 1, c);
+    ui_px_rect(x0 + 1, y1 - 1, 1, 1, c); ui_px_rect(x1 - 1, y1 - 1, 1, 1, c);
+    if (title && title[0]) {
+        int room = c1 - c0 - 4;
+        pspDebugScreenSetXY(c0 + 2, r0);
+        ui_color(COL_ACCENT2, COL_BG);
+        printf(" %.*s ", room > 0 ? room : 0, title);
+        normal();
+    }
+}
+
+// A small filled triangle pointing right, centred in cell (col, row).
+void ui_px_arrow(int col, int row, u32 color) {
+    int x = col * UI_CELL_W + 1, y = row * UI_CELL_H;
+    for (int i = 0; i < 4; i++) ui_px_rect(x + i, y + i, 1, 7 - 2 * i, color);
+}
+
+// Tabs on the header's third row: [ Current 12 ]  Next  Next ...
+void ui_tabs(const char *const *names, int count, int sel, int n_sel) {
+    pspDebugScreenSetXY(9, 2);
+    int col = 9, limit = UI_COLS - 2;
+    for (int k = 0; k < count && col < limit; k++) {
+        int i = (sel + k) % count;               // the current tab first, then the next ones
+        char buf[40];
+        if (k == 0) snprintf(buf, sizeof(buf), " %s %d ", names[i], n_sel);
+        else        snprintf(buf, sizeof(buf), "  %s", names[i]);
+        int len = strlen(buf);
+        if (col + len > limit) break;
+        if (k == 0) ui_color(COL_TITLE, COL_SEL); else ui_color(COL_DIM, COL_BG);
+        printf("%s", buf);
+        col += len;
+    }
+    normal();
+}
