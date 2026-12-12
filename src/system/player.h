@@ -21,5 +21,6 @@ int  player_active(void);
 void player_time(int *pos, int *dur);   // seconds; dur is estimated from the bitrate
 int  player_mode(void);
 void player_set_mode(int m);
+int  player_error(int *stage);      // why the last track failed (0 = fine), also in MUSIC.LOG
 int  player_level(int band);        // 0..255, loudness for the visualizer
 #endif

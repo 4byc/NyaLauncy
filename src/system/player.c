@@ -72,6 +72,19 @@ void player_title(int i, char *out, int cap) {
 }
 
 // ---------- decoding ----------
+// Why the last track failed, also appended to MUSIC.LOG next to the EBOOT,
+// so problems can be read over USB.
+static volatile int last_err, last_stage;
+static void log_fail(const char *path, int stage, int code) {
+    last_stage = stage; last_err = code;
+    SceUID fd = sceIoOpen("ef0:/PSP/GAME/NyaLauncy/MUSIC.LOG", PSP_O_WRONLY | PSP_O_CREAT | PSP_O_APPEND, 0777);
+    if (fd < 0) return;
+    char line[256];
+    int n = snprintf(line, sizeof(line), "stage %d code 0x%08X %s\n", stage, code, path);
+    sceIoWrite(fd, line, n);
+    sceIoClose(fd);
+}
+
 static int load_modules(void) {
     if (ready < 0) {
         int a = sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
@@ -117,29 +130,36 @@ static void update_levels(const short *pcm, int samples, int ch) {
 // Plays one track. Returns 1 when it ended, 0 when stopped or skipped.
 static int play_one(const char *path) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
-    if (fd < 0) return 1;
+    if (fd < 0) { log_fail(path, 1, fd); return -1; }
     int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
     int start = id3_size(fd);
     static unsigned char mp3buf[MP3_BUF] __attribute__((aligned(64)));
     static unsigned char pcmbuf[PCM_BUF] __attribute__((aligned(64)));
     SceMp3InitArg arg = { start, size, mp3buf, sizeof(mp3buf), pcmbuf, sizeof(pcmbuf) };
     int h = sceMp3ReserveMp3Handle(&arg);
-    if (h < 0) { sceIoClose(fd); return 1; }
-    int ended = 1;
-    if (fill(fd, h) >= 0 && sceMp3Init(h) >= 0) {
+    if (h < 0) { log_fail(path, 2, h); sceIoClose(fd); return -1; }
+    int ended = -1, frames = 0, r;
+    if ((r = fill(fd, h)) < 0) log_fail(path, 3, r);
+    else if ((r = sceMp3Init(h)) < 0) log_fail(path, 4, r);
+    else {
         int rate = sceMp3GetSamplingRate(h), ch = sceMp3GetMp3ChannelNum(h);
         int kbps = sceMp3GetBitRate(h), max = sceMp3GetMaxOutputSample(h);
         dur_sec = kbps > 0 ? (int)((long long)(size - start) * 8 / (kbps * 1000)) : 0;
         sceMp3SetLoopNum(h, 0);
         static short out[1152 * 2] __attribute__((aligned(64)));
         if (max <= 0 || max > 1152) max = 1152;
-        if (sceAudioSRCChReserve(max, rate, 2) >= 0) {
+        if ((r = sceAudioSRCChReserve(max, rate, 2)) < 0) log_fail(path, 5, r);
+        else {
             while (!quit_flag && request < 0) {
                 if (paused) { sceKernelDelayThread(20000); continue; }
                 if (sceMp3CheckStreamDataNeeded(h) > 0 && fill(fd, h) < 0) break;
                 short *pcm;
                 int bytes = sceMp3Decode(h, &pcm);
-                if (bytes <= 0) break;                    // 0 or an error: the end
+                if (bytes <= 0) {                         // 0 or an error: the end
+                    if (frames == 0) log_fail(path, 6, bytes);
+                    break;
+                }
+                frames++;
                 int n = bytes / (2 * ch);
                 if (n > max) n = max;
                 for (int i = 0; i < n; i++) {             // mono becomes stereo
@@ -151,7 +171,7 @@ static int play_one(const char *path) {
                 sceAudioSRCOutputBlocking(PSP_AUDIO_VOLUME_MAX, out);
                 pos_sec = sceMp3GetSumDecodedSample(h) / (rate > 0 ? rate : 44100);
             }
-            ended = !quit_flag && request < 0;
+            ended = frames == 0 ? -1 : (!quit_flag && request < 0);
             sceAudioSRCChRelease();
         }
     }
@@ -176,9 +196,12 @@ static int next_index(int i, int forward) {
 
 static int thread_main(SceSize args, void *argp) {
     (void)args; (void)argp;
+    int fails = 0;
     while (!quit_flag && cur >= 0) {
         pos_sec = 0; dur_sec = 0;
         int ended = play_one(tracks[cur]);
+        if (ended < 0 && request < 0 && !quit_flag && ++fails >= 3) break;   // something is wrong: do not race through the list
+        if (ended > 0) fails = 0;
         if (quit_flag) break;
         if (request >= 0) { cur = request; request = -1; paused = 0; continue; }
         if (ended) cur = mode == PLAYER_REPEAT_ONE ? cur : next_index(cur, 1);
@@ -200,6 +223,7 @@ void player_stop(void) {
 }
 
 int player_play(int i) {
+    last_err = last_stage = 0;
     if (i < 0 || i >= track_count) return -1;
     if (thread >= 0 && cur >= 0) { request = i; paused = 0; return 0; }
     player_stop();
@@ -226,4 +250,5 @@ int  player_active(void) { return thread >= 0 && cur >= 0; }
 void player_time(int *pos, int *dur) { *pos = pos_sec; *dur = dur_sec; }
 int  player_mode(void) { return mode; }
 void player_set_mode(int m) { mode = m % PLAYER_MODES; }
+int  player_error(int *stage) { *stage = last_stage; return last_err; }
 int  player_level(int band) { return band >= 0 && band < PLAYER_BANDS ? levels[band] : 0; }

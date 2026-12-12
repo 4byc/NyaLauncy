@@ -56,6 +56,14 @@ static void draw_now(int playing) {
         printf("%-*.*s", NP_W, NP_W, L("Nothing playing.", "Tidak ada lagu."));
         pspDebugScreenSetXY(NP_C, 8);
         printf("%-*.*s", NP_W, NP_W, L("X plays the selected song.", "X memutar lagu terpilih."));
+        int stage, err = player_error(&stage);
+        if (err) {
+            pspDebugScreenSetXY(NP_C, 10);
+            ui_color(COL_BAD, COL_BG);
+            printf(L("Could not play (step %d,", "Gagal diputar (langkah %d,"), stage);
+            pspDebugScreenSetXY(NP_C, 11);
+            printf("code 0x%08X)", err);
+        }
     } else {
         char title[64];
         player_title(playing, title, sizeof(title));
