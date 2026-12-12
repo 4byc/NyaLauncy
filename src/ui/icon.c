@@ -66,8 +66,11 @@ int icon_load(int s, const char *path) {
 }
 
 // Mixes an RGBA pixel over the theme background (both 0xAABBGGRR).
+static int alpha = 255;                 // whole-picture fade, 0..255
+void icon_set_alpha(int a) { alpha = a < 0 ? 0 : a > 255 ? 255 : a; }
+
 static u32 over_bg(const unsigned char *p) {
-    u32 bg = COL_BG, a = p[3];
+    u32 bg = COL_BG, a = p[3] * alpha / 255;
     u32 r = (p[0] * a + (bg & 0xFF) * (255 - a)) / 255;
     u32 g = (p[1] * a + ((bg >> 8) & 0xFF) * (255 - a)) / 255;
     u32 b = (p[2] * a + ((bg >> 16) & 0xFF) * (255 - a)) / 255;

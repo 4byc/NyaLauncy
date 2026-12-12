@@ -17,6 +17,9 @@ void icon_draw(int slot, int x, int y, int w, int h);
 // 1 if the slot already holds (or has looked for) the picture of path.
 int icon_is(int slot, const char *path);
 
+// Fades every following icon_draw(): 255 = solid (the default).
+void icon_set_alpha(int a);
+
 // Frees one slot.
 void icon_free(int slot);
 

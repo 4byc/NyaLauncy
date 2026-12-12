@@ -94,10 +94,41 @@ static void draw_usb_tag(void) {
     else                      { ui_color(COL_BG, COL_BG);   printf("           "); }
 }
 
+// ---------- animations ----------
+// All run a little every frame from tick(), so nothing waits for them.
+// Reduce motion (g_motion) turns them off.
+static struct { int x, y, w, step; } sel_anim = { 0, 0, 0, 99 };   // underline under the cursor row
+static struct { const char *text; u32 col; int shown, len; } note_anim;
+static int opening;                     // a new screen: frames draw themselves open
+
+static void anim_step(void) {
+    if (g_motion) return;
+    if (sel_anim.step < 8) {            // the cursor underline sweeps across
+        sel_anim.step++;
+        ui_px_rect(sel_anim.x, sel_anim.y, sel_anim.w * sel_anim.step / 8, 1, COL_ACCENT);
+    }
+    if (note_anim.text && note_anim.shown < note_anim.len) {   // notes type themselves
+        int n = note_anim.shown + 3;
+        if (n > note_anim.len) n = note_anim.len;
+        pspDebugScreenSetXY(1 + note_anim.shown, UI_ROW_STATUS);
+        ui_color(note_anim.col, COL_BG);
+        printf("%.*s", n - note_anim.shown, note_anim.text + note_anim.shown);
+        note_anim.shown = n;
+    }
+    int ear = frame % 420;              // Nya flicks an ear now and then
+    if (ear == 0 || ear == 12) {
+        pspDebugScreenSetXY(0, 0);
+        ui_color(COL_ACCENT, COL_BG);
+        printf(ear == 0 ? " /\\_/>" : " /\\_/\\");
+    }
+}
+
 // Called every frame from ui_read_pressed(). Repaints only small areas.
 static void tick(void) {
     frame++;
+    opening = 0;
     int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
+    anim_step();
     int blink = frame % 240;                     // blink every ~4 s
     if (blink == 0)  draw_eyes(1);
     if (blink == 8)  draw_eyes(0);
@@ -236,6 +267,7 @@ void ui_init(void) {
 //   > ^ <   >> Title
 //  ------------------------------------------------------------------
 void ui_header(const char *title) {
+    if (title != current_title) opening = 1;     // a new screen: frames open up
     current_title = title;
     auto_frame = 1;
     normal();
@@ -285,9 +317,21 @@ void ui_note(UiNote note) {
     } else {
         last_alert = NULL;
     }
+    const char *text = note.kind == NOTE_NONE || !note.text ? "" : note.text;
+    u32 col = colors[note.kind >= 0 && note.kind <= NOTE_ERROR ? note.kind : 0];
     pspDebugScreenSetXY(1, UI_ROW_STATUS);
-    ui_color(colors[note.kind >= 0 && note.kind <= NOTE_ERROR ? note.kind : 0], COL_BG);
-    printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, note.kind == NOTE_NONE || !note.text ? "" : note.text);
+    ui_color(col, COL_BG);
+    if (!g_motion && text[0] && text != note_anim.text) {      // a new note types itself in
+        printf("%-*s", UI_TEXT_W, "");
+        note_anim.text = text; note_anim.col = col; note_anim.shown = 0;
+        note_anim.len = (int)strlen(text) < UI_TEXT_W ? (int)strlen(text) : UI_TEXT_W;
+    } else {
+        if (text == note_anim.text && note_anim.shown < note_anim.len)
+            printf("%.*s", note_anim.shown, text);           // redrawn while still typing
+        else
+            printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, text);
+        if (!text[0]) note_anim.text = NULL;
+    }
     normal();
 }
 
@@ -328,6 +372,8 @@ static void item_row(int selected, int width, const char *buf) {
         int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
         ui_color(COL_TITLE, COL_SEL); printf("   %-*.*s", w, w, buf);
         ui_px_arrow(x + 1, y, COL_ACCENT);
+        sel_anim.x = x * UI_CELL_W; sel_anim.y = y * UI_CELL_H + 7;     // underline sweeps in
+        sel_anim.w = width * UI_CELL_W; sel_anim.step = g_motion ? 99 : 0;
     } else {
         ui_color(COL_TEXT, COL_BG);    printf("   %-*.*s", w, w, buf);
     }
@@ -437,6 +483,15 @@ void ui_frame(int c0, int r0, int c1, int r1, const char *title) {
     int y0 = r0 * UI_CELL_H + UI_CELL_H / 2, y1 = r1 * UI_CELL_H + UI_CELL_H / 2;
     if (x1 > 478) x1 = 478;
     u32 c = COL_LINE;
+    if (opening && !g_motion) {                         // on a new screen the frame grows open
+        int cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        for (int s = 1; s <= 4; s++) {
+            int hw = (x1 - x0) * s / 8, hh = (y1 - y0) * s / 8;
+            ui_px_rect(cx - hw, y0, 2 * hw, 1, c); ui_px_rect(cx - hw, y1, 2 * hw, 1, c);
+            ui_px_rect(x0, cy - hh, 1, 2 * hh, c); ui_px_rect(x1, cy - hh, 1, 2 * hh, c);
+            sceDisplayWaitVblankStart();
+        }
+    }
     ui_px_rect(x0 + 2, y0, x1 - x0 - 3, 1, c);          // top, bottom (rounded corners)
     ui_px_rect(x0 + 2, y1, x1 - x0 - 3, 1, c);
     ui_px_rect(x0, y0 + 2, 1, y1 - y0 - 3, c);          // left, right

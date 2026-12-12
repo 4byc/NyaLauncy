@@ -205,56 +205,54 @@ wsl -d Ubuntu -- bash build.sh
 
 ### Tests
 
-The file-format code has no PSP dependencies and is tested on the host:
+The file-format code in `src/core/` has no PSP dependencies and is tested on the PC:
 
 ```sh
-cd tests
-F="-Wall -Wextra -fsanitize=address,undefined -I.."
-gcc $F test_plugins_core.c ../plugins_core.c -o test_plugins && ./test_plugins
-gcc $F test_config_core.c ../config_core.c -o test_config && ./test_config
-gcc $F test_library_core.c ../library_core.c -o test_library && ./test_library
-gcc $F test_crc32_core.c ../crc32_core.c -o test_crc32 && ./test_crc32
-gcc $F test_isoinfo.c ../isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/to/game.iso
+bash tests/run.sh
+```
+
+To read the title and disc ID of your own ISOs with the same code:
+
+```sh
+gcc -Isrc/core tests/test_isoinfo.c src/core/isoinfo_core.c -o test_isoinfo && ./test_isoinfo path/to/game.iso
 ```
 
 ## Robustness
 
-- **Crash-safe writes.** `NYALAUNCY.CFG`, `PLUGINS.TXT` and ARK's `SETTINGS.TXT` are written to a `.TMP` file first; only a complete copy replaces the original, and the previous copy is kept as `.BAK`. A power loss mid-save never leaves a half-written file, and the config falls back to `.BAK` if the file is missing.
+- **Crash-safe writes.** `NYALAUNCY.CFG`, `PLUGINS.TXT` and ARK's `SETTINGS.TXT` are written to a `.TMP` file first; only a complete copy replaces the original, and the previous copy is kept as `.BAK`. After every save the storage is flushed, so a restart right after saving keeps the change. A power loss mid-save never leaves a half-written file, and the config falls back to `.BAK` if the file is missing.
 - **Safe start.** NyaLauncy writes `NYALAUNCY.RUN` when it starts and removes it once the main menu is up. If the file is still there next time (the last start froze or crashed), or **R is held** while it opens, it starts in safe mode: no auto-start and no Memory Stick reconnect.
 - **Tolerant parsing.** Unknown keys, damaged lines and odd line endings in the settings files are skipped instead of failing, and lines NyaLauncy does not understand are written back untouched.
-- **No writes while USB is on.** Saving is blocked while the PC owns the storage.
+- **No writes while USB is on.** Settings changed while the PC owns the storage are kept and saved as soon as USB is turned off.
 
 ## Project layout
 
+```
+src/
+  main.c, app.h   startup and launcher-wide helpers
+  ui/             look and feel: theme, header, frames, lists, notes, animation,
+                  game pictures, intro, search keyboard, progress screens
+  screens/        one file per screen: home, games (+ saves, transfer, gameplug),
+                  homebrew, files, plugins, settings, power, sysinfo, usb, nerd
+  system/         settings file, ARK boot mode and SETTINGS.TXT, file helpers,
+                  sound, game music preview, languages, ARK import stub
+  core/           PSP-free code tested on the PC: NYALAUNCY.CFG, NYALIB.TXT,
+                  PLUGINS.TXT, ISO/PBP reading, CRC-32
+tests/            PC tests for src/core (bash tests/run.sh)
+assets/           ICON0 and PIC1 of NyaLauncy itself
+docs/             FAQ, UI notes, screenshots, promo images
+tools/            helper scripts (promo images)
+```
+
 | File | Purpose |
 |---|---|
-| `main.c` | Startup: paths, settings, safe mode, Memory Stick reconnect, auto-start |
-| `home.c` | Main menu, dashboard, tips, Nya the NerdCat, auto-start countdown |
-| `games.c` | Game browser and game page: titles, sorting, title cache, launching ISOs |
-| `saves.c` | Game page: save backup and restore |
-| `transfer.c` | Game page: copy or move a game to the other storage, checked by CRC |
-| `gameplug.c` | Game page: plugins for one game (disc ID lines in `PLUGINS.TXT`) |
-| `crc32_core.c/.h` | CRC-32 for checking copies (host-testable) |
-| `homebrew.c` | Homebrew, PS1 and PSN EBOOTs: titles, types, launching |
-| `files.c` | File manager and save data manager |
-| `settings.c` | Settings screen |
-| `power.c` | Power screen; starting EBOOTs (reload, ARK launcher) |
-| `bootmode.c` | Boot into NyaLauncy as ARK's launcher (install, restore, refresh) |
-| `plugins.c` | Plugin Manager screen |
-| `nerd.c` | Nerd Mode screen |
-| `sysinfo.c` | System Info screen and storage helpers |
-| `usb.c` | USB mass storage mode |
-| `ui.c/.h` | Theme, layout tokens, header, footer, notes, list helper, bars, marquee, input and animation (see [docs/UI.md](docs/UI.md)) |
-| `app.h` | Screens and launcher-wide helpers shared between files |
-| `fsutil.c/.h` | File helpers and crash-safe writes |
-| `lang.c/.h` | English / Indonesian text (`L("English", "Indonesia")`) |
-| `config.c/.h` | Loading and saving `NYALAUNCY.CFG` |
-| `config_core.c` | Settings and the `NYALAUNCY.CFG` format (host-testable) |
-| `arkset.c` | Game CPU speed (global and per game) in ARK's `SETTINGS.TXT` |
-| `library_core.c/.h` | Title cache `NYALIB.TXT` (host-testable) |
-| `isoinfo_core.c/.h` | Title and disc ID from ISOs and EBOOT.PBPs (host-testable) |
-| `plugins_core.c/.h` | `PLUGINS.TXT` parser/editor (host-testable) |
-| `sctrl.h`, `sctrl_stub.S` | ARK `SystemCtrlForUser` prototypes, constants and import stub |
+| `ui/ui.c` | Theme colors, header with live battery, footer legend, pixel frames, tabs, list cursor, notes, animations (see [docs/UI.md](docs/UI.md)) |
+| `ui/icon.c` | ICON0 / PIC1 of games, decoded with stb_image and drawn next to the text |
+| `ui/work.c` | Progress screens with Nya animated, and the result screen |
+| `screens/games.c` | Game list with tabs and side panel, game page, launching ISOs |
+| `screens/settings.c` | Settings in two panes: categories and their settings |
+| `system/preview.c` | Game music preview (SND0.AT3 through the PSP's ATRAC codec) |
+| `system/bootmode.c` | Boot into NyaLauncy as ARK's launcher (install, restore, refresh) |
+| `core/*_core.c` | File formats and checks, host-testable |
 
 ## Notes
 

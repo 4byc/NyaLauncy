@@ -639,7 +639,11 @@ void games_screen(void) {
                 rest = 0;
             } else if (rest >= 0 && cur[0] && g_preview && rest == 15) {
                 icon_load(PIC_ICON0, cur);           // picture first, then the music
-                icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
+                for (int a = g_motion ? 255 : 51; a <= 255; a += 51) {   // fades in
+                    icon_set_alpha(a);
+                    icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
+                    if (a < 255) sceDisplayWaitVblankStart();
+                }
                 rest++;
             } else if (rest >= 0 && cur[0] && ++rest >= 60) {
                 preview_play(cur);
