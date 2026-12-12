@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include "app.h"
 #include "ui.h"
+#include "icon.h"
 #include "lang.h"
 #include "config.h"
 #include "fsutil.h"
@@ -123,13 +124,6 @@ static void draw_panel(void) {
     pspDebugScreenSetXY(PANEL_X, y++);
     ui_color(COL_TEXT, COL_BG); printf("%-10s%3d  ", "Plugin", stats.plugins_on);
     ui_color(COL_DIM, COL_BG);  printf(L("on / %d off", "on / %d off"), stats.plugins_off);
-    if (last_title[0]) {            // Square starts it right away
-        pspDebugScreenSetXY(PANEL_X, y);
-        ui_color(COL_TEXT, COL_BG);    printf("%-10s", L("Last", "Terakhir"));
-        ui_color(COL_ACCENT2, COL_BG); printf("%-17.17s", last_title);
-        ui_color(COL_DIM, COL_BG);     printf(L(" []=play", " []=main"));
-    }
-    y++;
 
     y++;
     pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Storage & Power", "Penyimpanan & Daya"));
@@ -139,6 +133,31 @@ static void draw_panel(void) {
     if (!ms0_is_alias())
         storage_bar(y++, "M.Stick", "ms0:", L("not found: reinsert M2", "tak terbaca: cek kartu M2"));
 
+}
+
+// "Continue" card, like the Steam Deck: the last played game with its
+// picture; Square starts it. Rows 20..29.
+#define CARD_TOP 20
+#define CARD_BOT 29
+static void draw_continue(void) {
+    if (!last_title[0]) return;
+    const char *path = g_recent[0];
+    icon_load(PIC_ICON0, path);
+    icon_draw(PIC_ICON0, 14, CARD_TOP * 8 + 10, 108, 60);
+    int x = 20, y = CARD_TOP + 2;
+    pspDebugScreenSetXY(x, y);
+    ui_color(COL_ACCENT2, COL_BG); printf("%-45.45s", last_title);
+    const PlayStat *s = stats_find(path);
+    pspDebugScreenSetXY(x, y + 2);
+    ui_color(COL_DIM, COL_BG);
+    if (s) printf(L("Played %dx, last on %04d-%02d-%02d", "Dimainkan %dx, terakhir %04d-%02d-%02d"),
+                  s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
+    pspDebugScreenSetXY(x, y + 3);
+    printf("%-45.45s", path);
+    pspDebugScreenSetXY(x, y + 5);
+    ui_color(COL_ACCENT2, COL_BG); printf("[]");
+    ui_color(COL_TEXT, COL_BG);    printf(L(" Continue", " Lanjutkan"));
+    ui_frame(0, CARD_TOP, UI_COLS - 1, CARD_BOT, L("Continue", "Lanjutkan"));
 }
 
 static void draw_menu(int sel) {
@@ -300,6 +319,7 @@ void home_screen(int safe_mode) {
             ui_header(L("Home", "Beranda"));
             ui_no_frame();
             draw_panel();
+            draw_continue();
             draw_menu(list.sel);
             draw_status(safe_mode, tip);
             ui_footer(L("X open   /\\ Settings   START Power",

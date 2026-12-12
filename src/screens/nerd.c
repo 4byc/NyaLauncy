@@ -15,6 +15,7 @@
 #include "ui.h"
 #include "lang.h"
 #include "sound.h"
+#include "shot.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -267,7 +268,12 @@ void nerd_mode_screen(void) {
         sceCtrlPeekBufferPositive(&pad, 1);
         usb_state_changed();                    // keeps the USB link timer right
         unsigned int now = pad.Buttons & 0xFFFF;
-        if (now & ~prev) {                      // a new press
+        const unsigned int shot = PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT;
+        if ((now & ~prev & shot) && (now & shot) == shot) {     // L+R+SELECT: screenshot, not a tap
+            char name[20];
+            if (!usb_is_on() && shot_save(name, sizeof(name)) == 0) sound_play(SND_OK);
+            taps = 0; draw_unlock(0);
+        } else if ((now & ~prev) && !(now & shot & ~PSP_CTRL_SELECT)) {   // a new press (not part of L+R+SELECT)
             taps++;
             tap_timer = 90;
             if (taps >= 3) { sound_play(SND_MEOW); break; }
