@@ -63,9 +63,11 @@ static const int clock_steps[] = { 0, 222, 266, 300, 333 };
 
 // Saves NYALAUNCY.CFG unless the PC owns the storage over USB.
 static UiNote save_setting(void) {
-    if (usb_is_on())
-        return NOTE(NOTE_WARN, L("Not saved: USB is on. Turn it off and change it again to keep it.",
-                                 "Belum disimpan: USB menyala. Matikan USB lalu ganti lagi."));
+    if (usb_is_on()) {
+        cfg_pending = 1;
+        return NOTE(NOTE_WARN, L("USB is on: saved when you turn USB off (hold L+R).",
+                                 "USB menyala: disimpan saat USB dimatikan (tahan L+R)."));
+    }
     if (cfg_save() < 0)
         return NOTE(NOTE_ERROR, L("Could not save the setting.", "Pengaturan gagal disimpan."));
     return NOTE(NOTE_OK, L("Saved.", "Tersimpan."));

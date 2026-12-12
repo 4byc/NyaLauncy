@@ -21,7 +21,10 @@ void cfg_init(const char *self_path) {
     cfg_parse(buf);
 }
 
+int cfg_pending = 0;
+
 int cfg_save(void) {
+    cfg_pending = 0;
     if (!cfg_path[0]) return -1;
     static char buf[CFG_TEXT_MAX];
     int len = cfg_format(buf, sizeof(buf));

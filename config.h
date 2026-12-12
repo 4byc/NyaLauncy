@@ -52,6 +52,8 @@ void cfg_init(const char *self_path);
 
 // Writes all settings. Returns <0 on failure.
 int  cfg_save(void);
+// Settings changed while USB was on are saved when USB turns off (usb.c).
+extern int cfg_pending;
 
 // Puts `path` at the top of the recently played list (in memory only).
 void recent_add(const char *path);

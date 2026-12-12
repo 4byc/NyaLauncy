@@ -367,7 +367,7 @@ static UiNote toggle_fav(UiList *list) {
     for (int i = 0; i < view_count; i++)
         if (!strcmp(games[view[i]].path, path)) { list->sel = i; break; }
 
-    if (usb_is_on()) return NOTE(NOTE_WARN, L("Pinned for now. Not saved: USB is on.", "Disematkan sementara. Belum disimpan: USB menyala."));
+    if (usb_is_on()) { cfg_pending = 1; return NOTE(NOTE_WARN, L("Pinned. Saved when USB turns off.", "Disematkan. Disimpan saat USB dimatikan.")); }
     if (cfg_save() < 0) return NOTE(NOTE_ERROR, L("Could not save favorites.", "Favorit gagal disimpan."));
     return NOTE(NOTE_OK, r ? L("Pinned to the top.", "Disematkan di atas.") : L("Unpinned.", "Dilepas dari atas."));
 }

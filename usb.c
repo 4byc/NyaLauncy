@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include "ui.h"
 #include "lang.h"
+#include "config.h"
 
 #define printf pspDebugScreenPrintf
 #define PSP_USBSTOR_EF_DRIVERNAME "USBStorEFlash_Driver"   // PSP Go internal storage
@@ -73,6 +74,7 @@ void usb_disable(void) {
     sceUsbStop(PSP_USBBUS_DRIVERNAME, 0, 0);
     usb_on = 0;
     last_err = 0;
+    if (cfg_pending) cfg_save();        // settings changed while the PC had the storage
 }
 
 int usb_toggle(void) {
