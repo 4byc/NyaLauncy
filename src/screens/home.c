@@ -73,7 +73,6 @@ static const char *tips[LANG_COUNT][TIP_COUNT] = {
 };
 
 #define MENU_W   24         // menu column width
-#define PANEL_X  27         // right panel text, inside its frame
 
 typedef struct {
     int games_int, games_ms, homebrew, plugins_on, plugins_off;
@@ -99,84 +98,89 @@ static void refresh_stats(void) {
     }
 }
 
-static void storage_bar(int y, const char *label, const char *dev, const char *missing) {
+// ---------- layout ----------
+// Three things only: the menu on the left, the last game as a big
+// "Continue" card on the right, and a two-line summary under it. Nya lives
+// in the header; what a menu item does shows on the bottom row.
+#define CARD_C0  26                 // Continue card frame, columns 26..67
+#define CARD_R0  4
+#define CARD_R1  15
+#define TEXT_C   45                 // card text, right of the picture
+#define TEXT_W   21
+#define SUM_ROW  18                 // summary rows 18 and 19
+
+static void free_gb(const char *dev, char *out, int cap) {
     u32 total, freem;
-    char suffix[24];
-    if (storage_mb(dev, &total, &freem) < 0 || total == 0) {
-        pspDebugScreenSetXY(PANEL_X, y);
-        ui_color(COL_DIM, COL_BG);
-        printf("%-9s%s", label, missing);
-        return;
-    }
-    int pct = (int)((u64)(total - freem) * 100 / total);
-    snprintf(suffix, sizeof(suffix), L("%u.%uG free", "%u.%uG sisa"),
-             (unsigned)(freem / 1024), (unsigned)(freem % 1024 * 10 / 1024));
-    ui_bar(PANEL_X, y, label, pct, suffix, 0);
+    if (storage_mb(dev, &total, &freem) < 0 || total == 0) snprintf(out, cap, "--");
+    else snprintf(out, cap, "%u.%u GB", (unsigned)(freem / 1024), (unsigned)(freem % 1024 * 10 / 1024));
 }
 
 static void draw_panel(void) {
-    ui_frame(PANEL_X - 2, 4, UI_COLS - 1, 15, NULL);
-    int y = 5;
-    pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Library", "Koleksi"));
-    pspDebugScreenSetXY(PANEL_X, y++);
-    ui_color(COL_TEXT, COL_BG); printf("%-10s%3d  ", "Game", stats.games_int + stats.games_ms);
-    ui_color(COL_DIM, COL_BG);  printf("(INT %d / MS %d)", stats.games_int, stats.games_ms);
-    pspDebugScreenSetXY(PANEL_X, y++);
-    ui_color(COL_TEXT, COL_BG); printf("%-10s%3d", "Homebrew", stats.homebrew);
-    pspDebugScreenSetXY(PANEL_X, y++);
-    ui_color(COL_TEXT, COL_BG); printf("%-10s%3d  ", "Plugin", stats.plugins_on);
-    ui_color(COL_DIM, COL_BG);  printf(L("on / %d off", "on / %d off"), stats.plugins_off);
-
-    y++;
-    pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Storage & Power", "Penyimpanan & Daya"));
-    storage_bar(y++, "Internal", "ef0:", L("not available", "tidak tersedia"));
-    // When NyaLauncy runs from internal storage the real Memory Stick is not
-    // visible (ms0: points back to internal), so only show it when it is real.
-    if (!ms0_is_alias())
-        storage_bar(y++, "M.Stick", "ms0:", L("not found: reinsert M2", "tak terbaca: cek kartu M2"));
-
+    char line[80], a[16], b[16];
+    snprintf(line, sizeof(line), L("%d games   %d homebrew   %d plugins on", "%d game   %d homebrew   %d plugin nyala"),
+             stats.games_int + stats.games_ms, stats.homebrew, stats.plugins_on);
+    pspDebugScreenSetXY(CARD_C0 + 1, SUM_ROW);
+    ui_color(COL_TEXT, COL_BG); printf("%-40.40s", line);
+    free_gb("ef0:", a, sizeof(a));
+    if (ms0_is_alias()) snprintf(line, sizeof(line), L("Internal %s free", "Internal sisa %s"), a);
+    else {
+        free_gb("ms0:", b, sizeof(b));
+        snprintf(line, sizeof(line), L("Internal %s free   M.Stick %s free", "Internal sisa %s   M.Stick sisa %s"), a, b);
+    }
+    pspDebugScreenSetXY(CARD_C0 + 1, SUM_ROW + 1);
+    ui_color(COL_DIM, COL_BG); printf("%-40.40s", line);
 }
 
-// "Continue" card, like the Steam Deck: the last played game with its
-// picture; Square starts it. Rows 20..29.
-#define CARD_TOP 20
-#define CARD_BOT 29
+static void card_text(int row, u32 col, const char *s) {
+    pspDebugScreenSetXY(TEXT_C, row);
+    ui_color(col, COL_BG);
+    printf("%-*.*s", TEXT_W, TEXT_W, s);
+}
+
 static void draw_continue(void) {
-    if (!last_title[0]) return;
-    const char *path = g_recent[0];
-    icon_load(PIC_ICON0, path);
-    icon_draw(PIC_ICON0, 14, CARD_TOP * 8 + 10, 108, 60);
-    int x = 20, y = CARD_TOP + 2;
-    pspDebugScreenSetXY(x, y);
-    ui_color(COL_ACCENT2, COL_BG); printf("%-45.45s", last_title);
-    const PlayStat *s = stats_find(path);
-    pspDebugScreenSetXY(x, y + 2);
-    ui_color(COL_DIM, COL_BG);
-    if (s) printf(L("Played %dx, last on %04d-%02d-%02d", "Dimainkan %dx, terakhir %04d-%02d-%02d"),
-                  s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
-    pspDebugScreenSetXY(x, y + 3);
-    printf("%-45.45s", !strncmp(path, "ef0", 3) ? L("Internal storage", "Penyimpanan internal")
-                                                  : L("Memory Stick", "Memory Stick"));
-    pspDebugScreenSetXY(x, y + 5);
-    ui_color(COL_ACCENT2, COL_BG); printf("[]");
-    ui_color(COL_TEXT, COL_BG);    printf(L(" Continue", " Lanjutkan"));
-    ui_frame(0, CARD_TOP, UI_COLS - 1, CARD_BOT, L("Continue", "Lanjutkan"));
+    if (!last_title[0]) {
+        card_text(7, COL_DIM, L("No game played yet.", "Belum ada game."));
+        card_text(9, COL_DIM, L("Open Game to start", "Buka Game untuk"));
+        card_text(10, COL_DIM, L("one.", "mulai bermain."));
+    } else {
+        const char *path = g_recent[0];
+        icon_load(PIC_ICON0, path);
+        icon_draw(PIC_ICON0, (CARD_C0 + 2) * UI_CELL_W, (CARD_R0 + 2) * UI_CELL_H, 108, 60);
+        card_text(6, COL_ACCENT2, last_title);                       // title over two lines
+        card_text(7, COL_ACCENT2, (int)strlen(last_title) > TEXT_W ? last_title + TEXT_W : "");
+        const PlayStat *s = stats_find(path);
+        char buf[40];
+        if (s) snprintf(buf, sizeof(buf), L("Played %dx", "Dimainkan %dx"), s->count);
+        else buf[0] = '\0';
+        card_text(9, COL_DIM, buf);
+        card_text(10, COL_DIM, !strncmp(path, "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
+        pspDebugScreenSetXY(TEXT_C, 13);
+        ui_color(COL_ACCENT2, COL_BG); printf("[]");
+        ui_color(COL_TEXT, COL_BG);    printf(L(" Continue", " Lanjutkan"));
+    }
+    ui_frame(CARD_C0, CARD_R0, UI_COLS - 1, CARD_R1, L("Continue", "Lanjutkan"));
 }
 
 static void draw_menu(int sel) {
-    // Menu in its own frame on the left
     for (int i = 0; i < MENU_COUNT; i++)
         ui_item_at(1, 5 + i, MENU_W - 2, i == sel, menu[g_lang][i]);
     ui_frame(0, 4, MENU_W - 1, 5 + MENU_COUNT, "Menu");
+}
 
-    // Description of the selected item, framed, titled with its name
-    pspDebugScreenSetXY(0, 16);
-    ui_color(COL_BG, COL_BG); printf("%-67s", "");
-    pspDebugScreenSetXY(2, 17);
-    ui_color(COL_TEXT, COL_BG); printf("%-63.63s", menu_desc[g_lang][sel][0]);
-    pspDebugScreenSetXY(2, 18);
-    ui_color(COL_DIM, COL_BG);  printf("%-63.63s", menu_desc[g_lang][sel][1]);
-    ui_frame(0, 16, UI_COLS - 1, 19, NULL);
+// What the selected menu item does, on the bottom row for a few seconds.
+static void draw_desc(int sel) {
+    char line[128];
+    snprintf(line, sizeof(line), "%s %s", menu_desc[g_lang][sel][0], menu_desc[g_lang][sel][1]);
+    pspDebugScreenSetXY(1, UI_ROW_STATUS);
+    ui_color(COL_TEXT, COL_BG);
+    printf("%-65.65s", line);
+}
+
+// Nya in the header talks (her mouth moves) while her remark is shown.
+static void nya_mouth(int t, int talking) {
+    pspDebugScreenSetXY(3, 2);
+    ui_color(COL_ACCENT, COL_BG);
+    printf("%c", talking && t % 2 ? 'o' : '^');
 }
 
 // Nya the NerdCat: an animated ASCII mascot that blinks, talks and swishes
@@ -231,24 +235,6 @@ static void draw_clock_note(void) {
 
 // The status row shows, in order of importance: safe mode, a clock reset,
 // or the rotating tip.
-// Nya sits under the menu: blinks, swishes her tail, and her mouth moves
-// while one of her remarks is on the status row.
-static void draw_nya(int t, int talking) {
-    const int x = 4, y = 12;
-    const char *eye = t % 16 == 15 ? "-" : "o";
-    pspDebugScreenSetXY(x, y);
-    ui_color(COL_ACCENT, COL_BG);  printf(" /\\_/\\");
-    pspDebugScreenSetXY(x, y + 1);
-    ui_color(COL_TEXT, COL_BG);    printf("( ");
-    ui_color(COL_ACCENT2, COL_BG); printf("%s.%s", eye, eye);
-    ui_color(COL_TEXT, COL_BG);    printf(" )");
-    pspDebugScreenSetXY(x, y + 2);
-    printf(" > ");
-    ui_color(COL_ACCENT, COL_BG);  printf("%c", talking && t % 2 ? 'o' : '^');
-    ui_color(COL_TEXT, COL_BG);    printf(" < ");
-    ui_color(COL_DIM, COL_BG);     printf(t / 2 % 2 ? "~ " : " ~");
-}
-
 static void draw_status(int safe_mode, int tip) {
     if (safe_mode) draw_safe_note();
     else if (!ui_clock_ok()) draw_clock_note();
@@ -342,7 +328,6 @@ void home_screen(int safe_mode) {
             ui_no_frame();
             draw_panel();
             draw_continue();
-            draw_nya(frames / 15, tip % 2);
             draw_menu(list.sel);
             draw_status(safe_mode, tip);
             ui_footer(L("X open   /\\ Settings   START Power",
@@ -350,14 +335,17 @@ void home_screen(int safe_mode) {
             if (!booted) { app_boot_ok(); booted = 1; }     // the menu is up: startup worked
         } else if (nav) {
             nav = 0;
-            draw_menu(list.sel);    // only the menu and description change
+            draw_menu(list.sel);    // only the menu changes; its description shows below
+            draw_desc(list.sel);
+            frames = 120;           // the tip comes back after ~3 s
         }
         ++frames;
-        if (frames % 15 == 0) draw_nya(frames / 15, tip % 2);
+        if (frames % 15 == 0) nya_mouth(frames / 15, tip % 2);
 
         if (frames >= 300) {        // next tip every ~5 s
             frames = 0;
             draw_status(safe_mode, ++tip);
+            nya_mouth(0, 0);
         }
         sceDisplayWaitVblankStart();
     }
