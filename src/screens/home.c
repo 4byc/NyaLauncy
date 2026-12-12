@@ -7,9 +7,11 @@
 #include <psppower.h>
 #include <string.h>
 #include <stdio.h>
+#include <math.h>
 #include "app.h"
 #include "ui.h"
 #include "icon.h"
+#include "sound.h"
 #include "lang.h"
 #include "config.h"
 #include "fsutil.h"
@@ -98,82 +100,115 @@ static void refresh_stats(void) {
     }
 }
 
-// ---------- layout ----------
-// Three things only: the menu on the left, the last game as a big
-// "Continue" card on the right, and a two-line summary under it. Nya lives
-// in the header; what a menu item does shows on the bottom row.
-#define CARD_C0  26                 // Continue card frame, columns 26..67
-#define CARD_R0  4
-#define CARD_R1  15
-#define TEXT_C   45                 // card text, right of the picture
-#define TEXT_W   21
-#define SUM_ROW  18                 // summary rows 18 and 19
+// ---------- layout (like the Nintendo Switch home) ----------
+// Top: a row of game cards, the last played first and "All games" at the
+// end; the selected card is bigger and framed. Under it: the title of the
+// selected card. Bottom: a row of round icons for everything else.
+// Left/Right move along a row, Up/Down switch rows.
+#define MAX_CARDS  6                    // recent games (RECENT_MAX) + All games
+#define CARDS_SHOWN 3
+#define ICON_COUNT 6
+#define ICON_Y     172                  // centre of the round icons (pixels)
+#define ICON_R     15
 
-static void free_gb(const char *dev, char *out, int cap) {
-    u32 total, freem;
-    if (storage_mb(dev, &total, &freem) < 0 || total == 0) snprintf(out, cap, "--");
-    else snprintf(out, cap, "%u.%u GB", (unsigned)(freem / 1024), (unsigned)(freem % 1024 * 10 / 1024));
-}
+static char card_path[MAX_CARDS][CFG_PATH_LEN];
+static char card_title[MAX_CARDS][64];
+static int  card_count;                 // games; the "All games" card comes after them
 
-static void draw_panel(void) {
-    char line[80], a[16], b[16];
-    snprintf(line, sizeof(line), L("%d games   %d homebrew   %d plugins on", "%d game   %d homebrew   %d plugin nyala"),
-             stats.games_int + stats.games_ms, stats.homebrew, stats.plugins_on);
-    pspDebugScreenSetXY(CARD_C0 + 1, SUM_ROW);
-    ui_color(COL_TEXT, COL_BG); printf("%-40.40s", line);
-    free_gb("ef0:", a, sizeof(a));
-    if (ms0_is_alias()) snprintf(line, sizeof(line), L("Internal %s free", "Internal sisa %s"), a);
-    else {
-        free_gb("ms0:", b, sizeof(b));
-        snprintf(line, sizeof(line), L("Internal %s free   M.Stick %s free", "Internal sisa %s   M.Stick sisa %s"), a, b);
+static void build_cards(void) {
+    card_count = 0;
+    for (int i = 0; i < g_recent_count && card_count < MAX_CARDS - 1; i++) {
+        if (!fs_exists(g_recent[i])) continue;
+        snprintf(card_path[card_count], CFG_PATH_LEN, "%s", g_recent[i]);
+        games_title_of(g_recent[i], card_title[card_count], sizeof(card_title[0]));
+        card_count++;
     }
-    pspDebugScreenSetXY(CARD_C0 + 1, SUM_ROW + 1);
-    ui_color(COL_DIM, COL_BG); printf("%-40.40s", line);
 }
 
-static void card_text(int row, u32 col, const char *s) {
-    pspDebugScreenSetXY(TEXT_C, row);
-    ui_color(col, COL_BG);
-    printf("%-*.*s", TEXT_W, TEXT_W, s);
+static const char *icon_glyph[ICON_COUNT] = { "</>", " ~ ", "[=]", " + ", " * ", " O " };
+
+static const char *icon_name(int i) {
+    return i < ICON_COUNT - 1 ? menu[g_lang][i + 1] : L("Power", "Daya");
 }
 
-static void draw_continue(void) {
-    if (!last_title[0]) {
-        card_text(7, COL_DIM, L("No game played yet.", "Belum ada game."));
-        card_text(9, COL_DIM, L("Open Game to start", "Buka Game untuk"));
-        card_text(10, COL_DIM, L("one.", "mulai bermain."));
+static void draw_cards(int sel, int focused) {
+    int n = card_count + 1;
+    int first = sel - 1;                                // keep the selection in the middle
+    if (first > n - CARDS_SHOWN) first = n - CARDS_SHOWN;
+    if (first < 0) first = 0;
+    ui_px_rect(0, 34, 480, 94, COL_BG);
+    int x = 24;
+    for (int k = first; k < n && k < first + CARDS_SHOWN; k++) {
+        int big = k == sel, w = big ? 144 : 108, h = big ? 80 : 60, y = big ? 40 : 50;
+        if (k < card_count) {
+            icon_load(PIC_CARD0 + k, card_path[k]);
+            icon_draw(PIC_CARD0 + k, x, y, w, h);
+        } else {                                        // "All games"
+            ui_px_rect(x, y, w, 1, COL_LINE); ui_px_rect(x, y + h - 1, w, 1, COL_LINE);
+            ui_px_rect(x, y, 1, h, COL_LINE); ui_px_rect(x + w - 1, y, 1, h, COL_LINE);
+            for (int d = 0; d < 3; d++)                 // three little "cards" as the icon
+                ui_px_rect(x + w / 2 - 22 + d * 16, y + h / 2 - 9, 12, 16, d == 1 ? COL_ACCENT2 : COL_DIM);
+        }
+        if (big) {                                      // frame around the selected card
+            u32 c = focused ? COL_ACCENT : COL_LINE;
+            ui_px_rect(x - 4, y - 4, w + 8, 2, c); ui_px_rect(x - 4, y + h + 2, w + 8, 2, c);
+            ui_px_rect(x - 4, y - 4, 2, h + 8, c); ui_px_rect(x + w + 2, y - 4, 2, h + 8, c);
+        }
+        x += w + 16;
+    }
+    // more cards to the sides
+    pspDebugScreenSetXY(1, 10);  ui_color(COL_DIM, COL_BG); printf(first > 0 ? "<" : " ");
+    pspDebugScreenSetXY(66, 10); printf(first + CARDS_SHOWN < n ? ">" : " ");
+
+    // title of the selected card
+    char info[64];
+    const char *title;
+    if (sel < card_count) {
+        title = card_title[sel];
+        const PlayStat *s = stats_find(card_path[sel]);
+        snprintf(info, sizeof(info), "%s%s", s ? "" : "",
+                 !strncmp(card_path[sel], "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
+        if (s) snprintf(info, sizeof(info), L("Played %dx   %s", "Dimainkan %dx   %s"), s->count,
+                        !strncmp(card_path[sel], "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
     } else {
-        const char *path = g_recent[0];
-        icon_load(PIC_ICON0, path);
-        icon_draw(PIC_ICON0, (CARD_C0 + 2) * UI_CELL_W, (CARD_R0 + 2) * UI_CELL_H, 108, 60);
-        card_text(6, COL_ACCENT2, last_title);                       // title over two lines
-        card_text(7, COL_ACCENT2, (int)strlen(last_title) > TEXT_W ? last_title + TEXT_W : "");
-        const PlayStat *s = stats_find(path);
-        char buf[40];
-        if (s) snprintf(buf, sizeof(buf), L("Played %dx", "Dimainkan %dx"), s->count);
-        else buf[0] = '\0';
-        card_text(9, COL_DIM, buf);
-        card_text(10, COL_DIM, !strncmp(path, "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
-        pspDebugScreenSetXY(TEXT_C, 13);
-        ui_color(COL_ACCENT2, COL_BG); printf("[]");
-        ui_color(COL_TEXT, COL_BG);    printf(L(" Continue", " Lanjutkan"));
+        title = L("All games", "Semua game");
+        snprintf(info, sizeof(info), L("%d games   %d homebrew", "%d game   %d homebrew"),
+                 stats.games_int + stats.games_ms, stats.homebrew);
     }
-    ui_frame(CARD_C0, CARD_R0, UI_COLS - 1, CARD_R1, L("Continue", "Lanjutkan"));
+    pspDebugScreenSetXY(3, 16); ui_color(focused ? COL_ACCENT2 : COL_TEXT, COL_BG); printf("%-62.62s", title);
+    pspDebugScreenSetXY(3, 17); ui_color(COL_DIM, COL_BG); printf("%-62.62s", info);
 }
 
-static void draw_menu(int sel) {
-    for (int i = 0; i < MENU_COUNT; i++)
-        ui_item_at(1, 5 + i, MENU_W - 2, i == sel, menu[g_lang][i]);
-    ui_frame(0, 4, MENU_W - 1, 5 + MENU_COUNT, "Menu");
-}
-
-// What the selected menu item does, on the bottom row for a few seconds.
-static void draw_desc(int sel) {
-    char line[128];
-    snprintf(line, sizeof(line), "%s %s", menu_desc[g_lang][sel][0], menu_desc[g_lang][sel][1]);
-    pspDebugScreenSetXY(1, UI_ROW_STATUS);
-    ui_color(COL_TEXT, COL_BG);
-    printf("%-65.65s", line);
+static void draw_icons(int sel, int focused) {
+    ui_px_rect(0, ICON_Y - ICON_R - 3, 480, 2 * ICON_R + 6, COL_BG);
+    for (int i = 0; i < ICON_COUNT; i++) {
+        int cx = 240 + (2 * i - (ICON_COUNT - 1)) * 32, on = focused && i == sel;
+        u32 c = on ? COL_ACCENT : COL_LINE;
+        for (int a = 0; a < 120; a++) {                 // the round outline
+            float r = a * 3.14159265f / 60;
+            int px = cx + (int)(sinf(r) * ICON_R), py = ICON_Y + (int)(cosf(r) * ICON_R);
+            ui_px_rect(px, py, on ? 2 : 1, on ? 2 : 1, c);
+        }
+        pspDebugScreenSetXY(cx / UI_CELL_W - 1, ICON_Y / UI_CELL_H);
+        ui_color(on ? COL_ACCENT2 : COL_DIM, COL_BG);
+        printf("%s", icon_glyph[i]);
+    }
+    // name of the selected icon under the row
+    pspDebugScreenSetXY(0, 24); ui_color(COL_TEXT, COL_BG); printf("%*s", 67, "");
+    if (focused) {
+        const char *name = icon_name(sel);
+        int cx = 240 + (2 * sel - (ICON_COUNT - 1)) * 32;
+        int col = cx / UI_CELL_W - (int)strlen(name) / 2;
+        if (col < 1) col = 1;
+        pspDebugScreenSetXY(col, 24); ui_color(COL_ACCENT2, COL_BG); printf("%s", name);
+    }
+    // what it does, one dim line under the name
+    pspDebugScreenSetXY(1, 26); ui_color(COL_DIM, COL_BG);
+    if (focused && sel < ICON_COUNT - 1) {
+        char d[128];
+        snprintf(d, sizeof(d), "%s %s", menu_desc[g_lang][sel + 1][0], menu_desc[g_lang][sel + 1][1]);
+        printf("%-65.65s", d);
+    } else printf("%-65s", focused ? L("Restart, sleep, shut down, or open the ARK launcher.", "Restart, tidur, matikan, atau buka launcher ARK.") : "");
 }
 
 // Nya in the header talks (her mouth moves) while her remark is shown.
@@ -282,26 +317,39 @@ void autostart_last_game(void) {
 enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_MUSIC, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_POWER };
 
 void home_screen(int safe_mode) {
-    UiList list = { 0, 0 };
-    int full = 1, nav = 0, tip = 0, frames = 0, booted = 0;
+    int row = 0, card = 0, icon = 0;
+    int full = 1, tip = 0, frames = 0, booted = 0;
 
     refresh_stats();
+    build_cards();
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) full = 1;
         // USB was just turned off (here or on another screen): the PC may
         // have added or removed games, apps or plugins.
-        if (!usb_is_on() && usb_take_pc_changes()) { refresh_stats(); full = 1; }
-        if (ui_list_input(&list, p & (PSP_CTRL_UP | PSP_CTRL_DOWN), MENU_COUNT, 0)) nav = 1;
-        int open = -1;
-        if (p & PSP_CTRL_CROSS)    open = list.sel;
+        if (!usb_is_on() && usb_take_pc_changes()) { refresh_stats(); build_cards(); full = 1; }
+
+        int moved = 0, n = card_count + 1;
+        if (p & PSP_CTRL_UP)    { if (row) { row = 0; moved = 2; } }
+        if (p & PSP_CTRL_DOWN)  { if (!row) { row = 1; moved = 2; } }
+        if (p & PSP_CTRL_LEFT)  { if (row == 0 && card > 0) { card--; moved = 1; } else if (row == 1 && icon > 0) { icon--; moved = 1; } }
+        if (p & PSP_CTRL_RIGHT) { if (row == 0 && card < n - 1) { card++; moved = 1; } else if (row == 1 && icon < ICON_COUNT - 1) { icon++; moved = 1; } }
+        if (moved) sound_play(SND_MOVE);
+
+        int open = -1, launch = -1;
+        if (p & PSP_CTRL_CROSS) {
+            if (row == 1) open = OPEN_HOMEBREW + icon;
+            else if (card < card_count) launch = card;
+            else open = OPEN_GAME;
+        }
         if (p & PSP_CTRL_TRIANGLE) open = OPEN_SETTINGS;    // shortcut
         if (p & PSP_CTRL_START)    open = OPEN_POWER;       // shortcut
-        if ((p & PSP_CTRL_SQUARE) && last_title[0]) {     // continue the last game
+        if ((p & PSP_CTRL_SQUARE) && card_count > 0) launch = 0;    // continue the last game
+        if (launch >= 0) {
             ui_header(L("Launching", "Menjalankan"));
             ui_color(COL_TEXT, COL_BG);
-            printf(" %s\n", last_title);
-            int r = games_launch_path(g_recent[0]);
+            printf(" %s\n", card_title[launch]);
+            int r = games_launch_path(card_path[launch]);
             show_failure(L("Starting the game", "Memulai game"), r);    // only reached if it failed
             full = 1;
         }
@@ -318,30 +366,28 @@ void home_screen(int safe_mode) {
             // Only Files and Plugins change the counts; rescanning both
             // storages after every screen made the menu slow to come back.
             if (open == OPEN_FILES || open == OPEN_PLUGINS) refresh_stats();
+            build_cards();                                  // a game may have been played or moved
+            if (card > card_count) card = card_count;
             safe_mode = 0;          // the safe-mode note has been seen
             full = 1;
         }
 
         if (full) {
-            full = nav = 0;
+            full = moved = 0;
             ui_header(L("Home", "Beranda"));
             ui_no_frame();
-            draw_panel();
-            draw_continue();
-            draw_menu(list.sel);
+            draw_cards(card, row == 0);
+            draw_icons(icon, row == 1);
             draw_status(safe_mode, tip);
-            ui_footer(L("X open   /\\ Settings   START Power",
-                        "X buka   /\\ Pengaturan   START Daya"));
+            ui_footer(L("X open   [] continue   /\\ Settings   START Power",
+                        "X buka   [] lanjut   /\\ Pengaturan   START Daya"));
             if (!booted) { app_boot_ok(); booted = 1; }     // the menu is up: startup worked
-        } else if (nav) {
-            nav = 0;
-            draw_menu(list.sel);    // only the menu changes; its description shows below
-            draw_desc(list.sel);
-            frames = 120;           // the tip comes back after ~3 s
+        } else if (moved) {
+            if (row == 0 || moved == 2) draw_cards(card, row == 0);
+            if (row == 1 || moved == 2) draw_icons(icon, row == 1);
         }
         ++frames;
         if (frames % 15 == 0) nya_mouth(frames / 15, tip % 2);
-
         if (frames >= 300) {        // next tip every ~5 s
             frames = 0;
             draw_status(safe_mode, ++tip);

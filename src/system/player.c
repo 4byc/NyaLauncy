@@ -20,7 +20,7 @@ static volatile int upcoming = -1;      // the song after this one (chosen early
 
 #define MAX_TRACKS 256
 #define PATH_LEN   160
-#define MP3_BUF    (16 * 1024)
+#define MP3_BUF    (64 * 1024)         // big reads, less often: fewer chances to stall the audio
 #define PCM_BUF    (16 * 1152)
 
 static char tracks[MAX_TRACKS][PATH_LEN];
@@ -161,7 +161,9 @@ static int play_one(const char *path) {
         // Output on a normal audio channel, which always runs at 44.1 kHz.
         // (The PSP's SRC channel refused these files: code 0x80268002.)
         // Songs at other rates (48 kHz is common) are resampled on the way.
-        enum { OUT_N = 1024 };
+        // 4096 frames (~93 ms) per output: a slow read from the storage no
+        // longer empties the queue, which was heard as crackles.
+        enum { OUT_N = 4096 };
         static short out[OUT_N * 2] __attribute__((aligned(64)));
         int filled = 0;
         unsigned int step = rate > 0 ? (unsigned int)(((unsigned long long)rate << 16) / 44100) : 65536;

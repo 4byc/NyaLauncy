@@ -10,6 +10,7 @@
 #include <psppower.h>
 #include <psprtc.h>
 #include <stdio.h>
+#include <string.h>
 #include <math.h>
 #include "config.h"
 #include "ui.h"
@@ -34,7 +35,7 @@ static const char *font[10][5] = {
     { "###", "# #", "###", "  #", "###" },
 };
 
-#define CLOCK_X 5
+#define CLOCK_X 16                       // digital clock, centered
 #define CLOCK_Y 4
 
 static void big_digit(int x, int y, int d) {
@@ -60,9 +61,9 @@ static void draw_clock(const ScePspDateTime *t, int colon_on) {
 // A round face drawn in pixels, with a second hand that sweeps smoothly at
 // 60 fps. Only the hands are redrawn: last frame's hands are painted over in
 // the background color first.
-#define AC_X 130
-#define AC_Y 72
-#define AC_R 46
+#define AC_X 240                        // analog clock, centered
+#define AC_Y 62
+#define AC_R 40
 static float hand_ang[3] = { -1, -1, -1 };      // hour, minute, second (radians)
 
 static void px_line(float ang, int from, int to, int thick, u32 col) {
@@ -92,7 +93,7 @@ static void analog_hands(const ScePspDateTime *t) {
         sec * PI / 30,
     };
     if (g_motion) ang[2] = t->second * PI / 30;      // Reduce motion: ticks once a second
-    static const int len[3] = { 22, 32, 36 }, thick[3] = { 3, 2, 1 };
+    static const int len[3] = { 18, 26, 30 }, thick[3] = { 3, 2, 1 };
     for (int i = 0; i < 3; i++)
         if (hand_ang[i] >= 0) px_line(hand_ang[i], 0, len[i], thick[i], COL_BG);
     u32 col[3] = { COL_TEXT, COL_ACCENT2, COL_ACCENT };
@@ -109,39 +110,31 @@ static const char *month[LANG_COUNT][12] = {
     { "Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des" },
 };
 
+// Date, battery, CPU (and USB when on) in one centered line under the clock.
 static void draw_info(const ScePspDateTime *t) {
-    const int x = 46;
     int wd = sceRtcGetDayOfWeek(t->year, t->month, t->day);
-
-    pspDebugScreenSetXY(x, CLOCK_Y);
-    ui_color(COL_TEXT, COL_BG);
-    printf("%s, %02d %s %d  ", weekday[g_lang][wd % 7], t->day,
-           month[g_lang][(t->month + 11) % 12], t->year);
-
-    pspDebugScreenSetXY(x, CLOCK_Y + 1);
-    ui_color(COL_WARN, COL_BG);
-    printf("%-20s", ui_clock_ok() ? "" : L("Clock reset?", "Jam ter-reset?"));
-
-    pspDebugScreenSetXY(x, CLOCK_Y + 2);
-    if (scePowerIsBatteryExist()) {
-        int b = scePowerGetBatteryLifePercent();
-        ui_color(COL_DIM, COL_BG);  printf("%-8s", L("Battery", "Baterai"));
-        ui_color(b <= 15 ? COL_BAD : b <= 35 ? COL_WARN : COL_GOOD, COL_BG);
-        printf("%3d%%%s   ", b, scePowerIsBatteryCharging() ? " +" : "  ");
-    }
-
-    pspDebugScreenSetXY(x, CLOCK_Y + 3);
-    ui_color(COL_DIM, COL_BG);  printf("USB     ");
+    char date[32], bat[24] = "", cpu[16], usb[24] = "";
+    snprintf(date, sizeof(date), "%s, %02d %s %d", weekday[g_lang][wd % 7], t->day,
+             month[g_lang][(t->month + 11) % 12], t->year);
+    int b = scePowerIsBatteryExist() ? scePowerGetBatteryLifePercent() : -1;
+    if (b >= 0) snprintf(bat, sizeof(bat), "%d%%%s", b, scePowerIsBatteryCharging() ? " +" : "");
+    snprintf(cpu, sizeof(cpu), "%d MHz", scePowerGetCpuClockFrequencyInt());
     int linked = usb_linked_seconds();
-    ui_color(usb_is_on() ? COL_GOOD : COL_DIM, COL_BG);
-    if (linked >= 0)                            // time linked to the PC
-        printf("PC %02d:%02d:%02d", linked / 3600 % 100, linked / 60 % 60, linked % 60);
-    else
-        printf("%-11s", usb_is_on() ? L("on", "nyala") : L("off", "mati"));
-
-    pspDebugScreenSetXY(x, CLOCK_Y + 4);
-    ui_color(COL_DIM, COL_BG);  printf("CPU     ");
-    ui_color(COL_TEXT, COL_BG); printf("%d MHz  ", scePowerGetCpuClockFrequencyInt());
+    if (linked >= 0) snprintf(usb, sizeof(usb), "USB %02d:%02d:%02d", linked / 3600 % 100, linked / 60 % 60, linked % 60);
+    else if (usb_is_on()) snprintf(usb, sizeof(usb), "USB on");
+    int len = strlen(date) + 3 + strlen(bat) + 3 + strlen(cpu) + (usb[0] ? 3 + strlen(usb) : 0);
+    pspDebugScreenSetXY(0, 13);
+    ui_color(COL_TEXT, COL_BG);
+    printf("%*s", 67, "");
+    pspDebugScreenSetXY((67 - len) / 2, 13);
+    ui_color(COL_TEXT, COL_BG);  printf("%s   ", date);
+    if (b >= 0) { ui_color(b <= 15 ? COL_BAD : b <= 35 ? COL_WARN : COL_GOOD, COL_BG); printf("%s   ", bat); }
+    ui_color(COL_DIM, COL_BG);   printf("%s", cpu);
+    if (usb[0]) { ui_color(COL_GOOD, COL_BG); printf("   %s", usb); }
+    if (!ui_clock_ok()) {
+        pspDebugScreenSetXY(27, 14);
+        ui_color(COL_WARN, COL_BG); printf("%s", L("Clock reset?", "Jam ter-reset?"));
+    }
 }
 
 // Nya, asleep over an open book:
@@ -152,8 +145,10 @@ static void draw_info(const ScePspDateTime *t) {
 //     ___u_____u___
 //    / C    |  ASM \  (book)
 //   /_______|_______\ (book)
-#define NYA_X 6
-#define NYA_Y 15
+#define NYA_X 15                        // Nya is printed here, then doubled in size
+#define NYA_Y 18
+#define NYA_W 22                        // columns of her art
+#define NYA_H 6
 
 // ---------- Nya's character per theme ----------
 // Every theme has its own Nya, with her own pose, props and dreams:
@@ -233,10 +228,20 @@ static void draw_nya(int sec) {
         line(5, COL_WARN, " / C    |  ASM \\");
         break;
     }
-    pspDebugScreenSetXY(NYA_X + 26, NYA_Y + 2);
-    ui_color(COL_DIM, COL_BG);
+    // Print small, then double: Nya fills the bottom of the screen
+    ui_px_scale2(NYA_X * UI_CELL_W, NYA_Y * UI_CELL_H, NYA_W * UI_CELL_W, NYA_H * UI_CELL_H);
+
+    // Her dream, in a thought bubble above her
     int t = g_theme >= 0 && g_theme < THEME_COUNT ? g_theme : 0;
-    printf("%-36.36s", dreams[t][g_lang][(sec / 8) % DREAM_COUNT]);
+    const char *d = dreams[t][g_lang][(sec / 8) % DREAM_COUNT];
+    int len = strlen(d) + 4;
+    pspDebugScreenSetXY(0, 15); ui_color(COL_TEXT, COL_BG); printf("%*s", 67, "");
+    pspDebugScreenSetXY((67 - len) / 2, 15);
+    ui_color(COL_LINE, COL_BG); printf("( ");
+    ui_color(COL_DIM, COL_BG);  printf("%s", d);
+    ui_color(COL_LINE, COL_BG); printf(" )");
+    pspDebugScreenSetXY(30, 16); printf(sec % 2 ? "o " : " o");
+    pspDebugScreenSetXY(29, 17); printf(sec % 2 ? " ." : ". ");
     ui_color(COL_TEXT, COL_BG);
 }
 
@@ -291,7 +296,7 @@ void nerd_mode_screen(void) {
     else draw_clock(&t, 1);
     draw_info(&t);
     draw_nya(0);
-    fx_area(0, NYA_Y * 8 - 16, 200, NYA_Y * 8 + 50, 18);
+    fx_area(0, 20, 479, 250, 30);           // the theme effect fills the screen
 
     // Leaving needs 3 taps within 1.5 s, so a stray touch does not wake Nya.
     unsigned int prev = 0;

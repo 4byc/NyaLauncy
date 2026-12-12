@@ -599,3 +599,21 @@ int ui_printf(const char *fmt, ...) {
     }
     return n;
 }
+
+// Doubles a block of the screen in place: the w x h pixels at (x, y) become
+// 2w x 2h pixels starting at the same corner. Used to draw big ASCII art:
+// print it small, then scale it. Works backwards, so no pixel is
+// overwritten before it is read.
+void ui_px_scale2(int x, int y, int w, int h) {
+    int stride;
+    u32 *v = vram_px(&stride);
+    if (!v) return;
+    for (int j = h - 1; j >= 0; j--)
+        for (int i = w - 1; i >= 0; i--) {
+            u32 c = v[(y + j) * stride + x + i];
+            int dx = x + 2 * i, dy = y + 2 * j;
+            if (dx + 1 >= 480 || dy + 1 >= 272) continue;
+            v[dy * stride + dx] = v[dy * stride + dx + 1] = c;
+            v[(dy + 1) * stride + dx] = v[(dy + 1) * stride + dx + 1] = c;
+        }
+}

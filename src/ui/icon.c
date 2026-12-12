@@ -19,7 +19,7 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
-static const struct { const char *iso_name; int pbp_entry; unsigned int max; } kinds[PIC_SLOTS] = {
+static const struct { const char *iso_name; int pbp_entry; unsigned int max; } kinds[2] = {          // [0] ICON0 (also the Home cards), [1] PIC1
     { "ICON0.PNG", PBP_ICON0, 256 * 1024 },
     { "PIC1.PNG",  PBP_PIC1,  1024 * 1024 },
 };
@@ -51,9 +51,9 @@ int icon_load(int s, const char *path) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) return -2;
     unsigned int off = 0, size = 0;
-    int r = is_pbp ? pbp_find_entry(fd_read, &fd, kinds[s].pbp_entry, &off, &size)
-                   : iso_find_file(fd_read, &fd, kinds[s].iso_name, &off, &size);
-    if (r < 0 || size == 0 || size > kinds[s].max) { sceIoClose(fd); return -3; }
+    int r = is_pbp ? pbp_find_entry(fd_read, &fd, kinds[s == PIC_PIC1].pbp_entry, &off, &size)
+                   : iso_find_file(fd_read, &fd, kinds[s == PIC_PIC1].iso_name, &off, &size);
+    if (r < 0 || size == 0 || size > kinds[s == PIC_PIC1].max) { sceIoClose(fd); return -3; }
     unsigned char *png = malloc(size);
     if (!png) { sceIoClose(fd); return -4; }
     int n = fd_read(&fd, off, png, size);

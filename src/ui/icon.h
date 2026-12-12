@@ -3,7 +3,8 @@
 #ifndef ICON_H
 #define ICON_H
 
-enum { PIC_ICON0, PIC_PIC1, PIC_SLOTS };
+// PIC_CARD0.. hold the ICON0s of the game cards on Home.
+enum { PIC_ICON0, PIC_PIC1, PIC_CARD0, PIC_SLOTS = PIC_CARD0 + 6 };
 
 // Loads a picture of an ISO or EBOOT.PBP into its slot. Returns 0, or <0
 // if the file has none (CSO/ZSO are compressed: no pictures for them).
