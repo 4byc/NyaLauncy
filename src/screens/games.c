@@ -620,7 +620,7 @@ static void draw_details(const Game *g, UiNote note) {
     else ui_note(NO_NOTE);
 }
 
-void games_screen(void) {
+static void game_list(void) {
     UiList list = { 0, 0 };
     UiNote note = NO_NOTE;
     int dirty = 1;
@@ -775,4 +775,13 @@ void games_screen(void) {
         }
         sceDisplayWaitVblankStart();
     }
+}
+
+// Music pauses while the game list is open, so the games' own music
+// previews can play, and goes on when you leave.
+void games_screen(void) {
+    int resume = player_active() && !player_paused();
+    if (resume) player_pause();
+    game_list();
+    if (resume && player_active() && player_paused()) player_pause();
 }

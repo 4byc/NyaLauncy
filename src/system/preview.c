@@ -78,7 +78,7 @@ void preview_stop(void) {
 int preview_play(const char *path) {
     preview_stop();
     if (!g_preview) return -1;
-    if (player_active()) return -1;     // music is playing
+    if (player_active() && !player_paused()) return -1;     // music is playing
     const char *dot = strrchr(path, '.');
     int is_pbp = dot && !strcasecmp(dot, ".PBP");
     if (!is_pbp && !(dot && !strcasecmp(dot, ".ISO"))) return -1;
