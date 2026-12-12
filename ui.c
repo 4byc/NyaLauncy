@@ -22,6 +22,9 @@
 #define COLS UI_COLS        // characters per row on the debug screen
 
 static const char *current_title = "";
+static int auto_frame = 1;          // ui_footer() frames the content area
+
+void ui_no_frame(void) { auto_frame = 0; }
 
 // ---------- colors ----------
 void ui_color(u32 fg, u32 bg) {
@@ -58,8 +61,23 @@ static void draw_status(void) {
     ui_color(COL_DIM, COL_BG);
     printf("%02d:%02d ", t.hour, t.minute);
     if (bat < 0) { printf("  AC   "); return; }
-    ui_color(bat <= 15 ? COL_BAD : bat <= 35 ? COL_WARN : COL_GOOD, COL_BG);
-    printf("%s%3d%%  ", charging ? "+" : " ", bat);
+    u32 col = charging ? COL_GOOD : bat <= 15 ? COL_BAD : bat <= 35 ? COL_WARN : COL_GOOD;
+    printf("    ");                                  // room for the drawn battery
+
+    // Battery drawn in pixels: outline, nub, and 4 bars. While charging the
+    // bars fill up in a loop, like a phone.
+    int x = (COLS - 10) * UI_CELL_W, y = 1;
+    ui_px_rect(x, y, 22, 1, COL_DIM);   ui_px_rect(x, y + 6, 22, 1, COL_DIM);
+    ui_px_rect(x, y, 1, 7, COL_DIM);    ui_px_rect(x + 21, y, 1, 7, COL_DIM);
+    ui_px_rect(x + 22, y + 2, 2, 3, COL_DIM);
+    int bars = (bat + 24) / 25;                      // 1..4 for 1..100 %
+    if (charging) bars = (frame / 60) % 5;
+    for (int i = 0; i < 4; i++)
+        ui_px_rect(x + 2 + i * 5, y + 2, 4, 3, i < bars ? col : COL_BG);
+
+    pspDebugScreenSetXY(COLS - 6, 0);
+    ui_color(col, COL_BG);
+    printf("%3d%% ", bat);
 }
 
 static void draw_usb_tag(void) {
@@ -219,6 +237,7 @@ void ui_init(void) {
 //  ------------------------------------------------------------------
 void ui_header(const char *title) {
     current_title = title;
+    auto_frame = 1;
     normal();
     pspDebugScreenClear();
 
@@ -297,6 +316,8 @@ void ui_footer(const char *fmt, ...) {
     ui_color(COL_DIM, COL_BG);
     while (col++ < COLS - 1) printf(" ");
     normal();
+    // Every screen sits in one frame, unless it draws its own panels
+    if (auto_frame) ui_frame(0, UI_ROW_CONTENT - 1, COLS - 1, UI_ROW_STATUS + 1, NULL);
 }
 
 // Draws one list row of `width` columns (including the 3-column cursor).
@@ -319,7 +340,8 @@ void ui_item(int selected, const char *fmt, ...) {
     va_start(ap, fmt);
     vsnprintf(buf, sizeof(buf), fmt, ap);
     va_end(ap);
-    item_row(selected, COLS - 1, buf);
+    pspDebugScreenSetXY(1, pspDebugScreenGetY());     // inside the screen frame
+    item_row(selected, COLS - 3, buf);
     printf("\n");
 }
 

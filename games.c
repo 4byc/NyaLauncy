@@ -721,6 +721,7 @@ void games_screen(void) {
             ui_list_scroll(&list, view_count, LIST_ROWS);
 
             ui_header("Game");
+            ui_no_frame();
             // Category tabs in the header, then two framed panels:
             // the list on the left, the selected game on the right.
             {

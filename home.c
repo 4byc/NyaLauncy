@@ -377,6 +377,7 @@ void home_screen(int safe_mode) {
         if (full) {
             full = nav = 0;
             ui_header(L("Home", "Beranda"));
+            ui_no_frame();
             draw_panel();
             draw_menu(list.sel);
             draw_status(safe_mode, tip);
