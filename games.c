@@ -30,6 +30,7 @@
 #define MAX_CATS  32
 #define LIST_ROWS (UI_LIST_ROWS - 2)    // rows 7..26, under the category line
 #define LIST_PIC_X (480 - 144 - 6)      // game picture right of the list
+#define PAGE_TEXT_W 45                  // game page text, left of the pictures
 #define LIST_PIC_Y (8 * (UI_ROW_CONTENT + 3))
 
 #include "games_int.h"
@@ -497,60 +498,68 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
         }
         if (dirty) {
             dirty = 0;
+            // Left: name and facts, one saves line, then the actions.
+            // Right: the game's icon on top and its XMB picture under it.
             ui_header("Game");
-            ui_color(COL_ACCENT2, COL_BG); printf(" %-54.54s\n", g->name);
-            ui_color(COL_DIM, COL_BG);
-            char size[16];
+            int w = PAGE_TEXT_W;
+            ui_color(COL_TITLE, COL_BG); printf(" %-*.*s\n", w, w, g->name);
+            char size[16], line[64];
             size_str(g->size, size, sizeof(size));
-            printf(" %-10s %s%s%s   %s%s%s\n", g->id[0] ? g->id : "---",
-                   g->internal ? L("Internal storage", "Memori internal") : "Memory Stick",
-                   g->folder[0] ? " / " : "", g->folder, size, version[0] ? "   v" : "", version);
+            ui_color(COL_ACCENT2, COL_BG); printf(" %s", g->id[0] ? g->id : "---");
+            ui_color(COL_DIM, COL_BG);
+            if (version[0]) printf("  v%s", version);
+            printf("\n");
+            snprintf(line, sizeof(line), "%s%s%s  %s",
+                     g->internal ? L("Internal", "Internal") : "Memory Stick",
+                     g->folder[0] ? " / " : "", g->folder, size);
+            printf(" %-*.*s\n", w, w, line);
             const PlayStat *s = stats_find(g->path);
-            ui_color(COL_TEXT, COL_BG);
             if (s && s->last > 0)
-                printf(L(" Played %dx, last on %04d-%02d-%02d\n", " Dimainkan %dx, terakhir %04d-%02d-%02d\n"),
-                       s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
-            else if (s) printf(L(" Played %dx\n", " Dimainkan %dx\n"), s->count);
-            else        printf(L(" Not played yet\n", " Belum pernah dimainkan\n"));
+                snprintf(line, sizeof(line), L("Played %dx, last %04d-%02d-%02d", "Dimainkan %dx, terakhir %04d-%02d-%02d"),
+                         s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
+            else if (s) snprintf(line, sizeof(line), L("Played %dx", "Dimainkan %dx"), s->count);
+            else        snprintf(line, sizeof(line), "%s", L("Not played yet", "Belum pernah dimainkan"));
+            printf(" %-*.*s\n\n", w, w, line);
 
-            printf("\n");
-            ui_section(L("Saves", "Save"));
-            printf("\n");
+            // Saves in one line; the full list is under Restore
+            ui_color(COL_TEXT, COL_BG);
             if (!has_id)
-                printf(L("  Unknown disc ID (CSO/ZSO): saves cannot be matched.\n",
-                         "  ID disk tidak diketahui (CSO/ZSO): save tidak bisa dicocokkan.\n"));
+                snprintf(line, sizeof(line), "%s", L("Saves: unknown (CSO/ZSO has no ID)", "Save: tidak diketahui (CSO/ZSO tanpa ID)"));
             else if (total_saves == 0)
-                printf(L("  No saves for %s yet.\n", "  Belum ada save untuk %s.\n"), g->id);
-            for (int i = 0; i < n_saves && i < 5; i++) {
-                ui_color(COL_TEXT, COL_BG); printf("  %-28s", saves[i].name);
-                ui_color(COL_DIM, COL_BG);
-                printf("%-5s %04d-%02d-%02d  %s\n", saves[i].internal ? "INT" : "MS",
-                       saves[i].date / 10000, saves[i].date / 100 % 100, saves[i].date % 100, saves[i].size);
+                snprintf(line, sizeof(line), "%s", L("Saves: none yet", "Save: belum ada"));
+            else {
+                int nw = 0;                     // the newest save
+                for (int i = 1; i < n_saves; i++) if (saves[i].date > saves[nw].date) nw = i;
+                snprintf(line, sizeof(line), L("Saves: %d  (newest %04d-%02d-%02d, %s)", "Save: %d  (terbaru %04d-%02d-%02d, %s)"),
+                         total_saves, saves[nw].date / 10000, saves[nw].date / 100 % 100, saves[nw].date % 100, saves[nw].size);
             }
-            if (total_saves > 5) {
-                ui_color(COL_DIM, COL_BG);
-                printf(L("  ...and %d more (see Files > Saves)\n", "  ...dan %d lagi (lihat Files > Saves)\n"), total_saves - 5);
-            }
+            printf(" %-*.*s\n\n", w, w, line);
 
-            pspDebugScreenSetXY(0, 17);
             char cpu_label[24];
             if (cpu > 0) snprintf(cpu_label, sizeof(cpu_label), "%d MHz", cpu);
             else snprintf(cpu_label, sizeof(cpu_label), "%s", cpu == 0 ? L("default", "bawaan") : "-");
             const char *other = g->internal ? "Memory Stick" : L("internal", "internal");
-            ui_item(list.sel == IT_PLAY, "%s", L("Play", "Main"));
-            ui_item(list.sel == IT_PIN, "%s", g->fav ? L("Unpin from the top", "Lepas dari atas") : L("Pin to the top", "Sematkan di atas"));
-            ui_item(list.sel == IT_CPU, L("CPU speed for this game: %s", "Kecepatan CPU game ini: %s"), cpu_label);
-            ui_item(list.sel == IT_PLUGINS, "%s", L("Plugins for this game", "Plugin untuk game ini"));
-            ui_item(list.sel == IT_BACKUP, "%s", L("Back up saves", "Backup save"));
-            ui_item(list.sel == IT_RESTORE, "%s", L("Restore saves from a backup", "Pulihkan save dari backup"));
-            ui_item(list.sel == IT_COPY, L("Copy to %s", "Salin ke %s"), other);
-            ui_item(list.sel == IT_MOVE, L("Move to %s", "Pindahkan ke %s"), other);
-            ui_item(list.sel == IT_RESCAN, "%s", L("Read all game titles again", "Baca ulang semua judul game"));
+            const char *labels[IT_COUNT];
+            static char cpu_item[48], copy_item[40], move_item[40];
+            snprintf(cpu_item, sizeof(cpu_item), L("CPU speed: %s", "Kecepatan CPU: %s"), cpu_label);
+            snprintf(copy_item, sizeof(copy_item), L("Copy to %s", "Salin ke %s"), other);
+            snprintf(move_item, sizeof(move_item), L("Move to %s", "Pindahkan ke %s"), other);
+            labels[IT_PLAY]    = L("Play", "Main");
+            labels[IT_PIN]     = g->fav ? L("Unpin from the top", "Lepas dari atas") : L("Pin to the top", "Sematkan di atas");
+            labels[IT_CPU]     = cpu_item;
+            labels[IT_PLUGINS] = L("Plugins for this game", "Plugin untuk game ini");
+            labels[IT_BACKUP]  = L("Back up saves", "Backup save");
+            labels[IT_RESTORE] = L("Restore saves", "Pulihkan save");
+            labels[IT_COPY]    = copy_item;
+            labels[IT_MOVE]    = move_item;
+            labels[IT_RESCAN]  = L("Read all game titles again", "Baca ulang semua judul");
+            int y0 = pspDebugScreenGetY();
+            for (int i = 0; i < IT_COUNT; i++) ui_item_at(0, y0 + i, w + 1, list.sel == i, labels[i]);
             ui_note(note);
             ui_footer(L("X choose   O back   L+R USB", "X pilih   O kembali   L+R USB"));
             if (g_preview) {
-                icon_draw(PIC_ICON0, 480 - 72 - 6, 8 * UI_ROW_CONTENT, 72, 40);
-                icon_draw(PIC_PIC1, 480 - 144 - 6, 8 * 17, 144, 82);
+                icon_draw(PIC_ICON0, 480 - 144 - 6, 8 * UI_ROW_CONTENT, 144, 80);
+                icon_draw(PIC_PIC1, 480 - 144 - 6, 8 * (UI_ROW_CONTENT + 11), 144, 82);
             }
         }
         sceDisplayWaitVblankStart();
@@ -558,30 +567,53 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
 }
 
 // Details of the selected game, and either a note or its play statistics.
+// The panel right of the list: the selected game's picture (drawn by the
+// caller) and, under it, its name, ID, storage, size and play count.
+#define PANEL_COL 48
+#define PANEL_W   19
+static void panel_line(int row, u32 col, const char *text) {
+    pspDebugScreenSetXY(PANEL_COL, row);
+    ui_color(col, COL_BG);
+    printf("%-*.*s", PANEL_W, PANEL_W, text);
+}
+
 static void draw_details(const Game *g, UiNote note) {
-    const char *file = strrchr(g->path, '/');
-    pspDebugScreenSetXY(1, UI_ROW_DETAIL);
-    ui_color(COL_DIM, COL_BG);
-    printf("%-9s [%s] %-50.50s", g->id[0] ? g->id : "---",
-           g->internal ? "INT" : "MS ", file ? file + 1 : g->path);
+    int top = UI_ROW_CONTENT + 2 + (g_preview ? 11 : 0);
+    int last = UI_ROW_CONTENT + 2 + LIST_ROWS - 1;
+    for (int r = top; r <= last; r++) panel_line(r, COL_TEXT, "");
+    int row = top;
+    // Name, up to three lines
+    int len = strlen(g->name);
+    for (int i = 0; i < 3 && i * PANEL_W < len; i++) {
+        char part[PANEL_W + 1];
+        snprintf(part, sizeof(part), "%.*s", PANEL_W, g->name + i * PANEL_W);
+        panel_line(row++, COL_TITLE, part);
+    }
+    row++;
+    char line[40], size[16];
+    panel_line(row++, COL_ACCENT2, g->id[0] ? g->id : "---");
+    size_str(g->size, size, sizeof(size));
+    snprintf(line, sizeof(line), "%s  %s", g->internal ? "INT" : "MS", size);
+    panel_line(row++, COL_DIM, line);
+    const PlayStat *s = stats_find(g->path);
+    if (s && s->last > 0)
+        snprintf(line, sizeof(line), L("Played %dx", "Main %dx"), s->count);
+    else if (s)
+        snprintf(line, sizeof(line), L("Played %dx", "Main %dx"), s->count);
+    else
+        snprintf(line, sizeof(line), "%s", L("New", "Baru"));
+    panel_line(row++, COL_DIM, line);
+    if (s && s->last > 0) {
+        snprintf(line, sizeof(line), "%04d-%02d-%02d", s->last / 10000, s->last / 100 % 100, s->last % 100);
+        panel_line(row++, COL_DIM, line);
+    }
     ui_color(COL_TEXT, COL_BG);
 
     if (note.kind != NOTE_NONE) { ui_note(note); return; }
-    if (game_count >= MAX_GAMES) {      // the scan stops at the limit
+    if (game_count >= MAX_GAMES)        // the scan stops at the limit
         ui_note(NOTE(NOTE_INFO, L("List full: only the first 256 games are shown.",
                                   "Daftar penuh: hanya 256 game pertama yang tampil.")));
-        return;
-    }
-    static char line[80];
-    const PlayStat *s = stats_find(g->path);
-    if (s && s->last > 0)
-        snprintf(line, sizeof(line), L("Played %dx, last on %04d-%02d-%02d", "Dimainkan %dx, terakhir %04d-%02d-%02d"),
-                 s->count, s->last / 10000, s->last / 100 % 100, s->last % 100);
-    else if (s)
-        snprintf(line, sizeof(line), L("Played %dx", "Dimainkan %dx"), s->count);
-    else
-        snprintf(line, sizeof(line), "%s", L("Not played yet", "Belum pernah dimainkan"));
-    ui_note(NOTE(NOTE_INFO, line));
+    else ui_note(NO_NOTE);
 }
 
 void games_screen(void) {
@@ -687,12 +719,17 @@ void games_screen(void) {
             ui_list_scroll(&list, view_count, LIST_ROWS);
 
             ui_header("Game");
-            ui_color(COL_DIM, COL_BG);     printf("< L  ");
+            // One line: L< category (count) >R  |  START sort  |  "search"
+            ui_color(COL_DIM, COL_BG);     printf(" L< ");
             ui_color(COL_ACCENT2, COL_BG); printf("%s", cat_name(cat));
-            ui_color(COL_DIM, COL_BG);     printf(" (%d)  R >   %d/%d", view_count, cat + 1, cat_count());
-            if (query[0]) { ui_color(COL_ACCENT, COL_BG); printf("  \"%.12s\"", query); }
-            pspDebugScreenSetXY(UI_COLS - 22, UI_ROW_CONTENT);
-            printf(L("sort: %-16.16s\n\n", "urut: %-16.16s\n\n"), sort_name());
+            ui_color(COL_DIM, COL_BG);     printf(" (%d) >R", view_count);
+            ui_color(COL_LINE, COL_BG);    printf("  |  ");
+            ui_color(COL_DIM, COL_BG);     printf("START %s", sort_name());
+            if (query[0]) {
+                ui_color(COL_LINE, COL_BG);   printf("  |  ");
+                ui_color(COL_ACCENT, COL_BG); printf("\"%.12s\"", query);
+            }
+            printf("\n\n");
             ui_color(COL_TEXT, COL_BG);
             if (view_count == 0) {
                 if (cat == CAT_FAV)
@@ -705,7 +742,7 @@ void games_screen(void) {
                              "\nTip: folder di dalam ISO/ menjadi kategori.\n"));
                 }
             } else {
-                int width = g_preview ? 47 : UI_COLS - 1;  // room on the right for the picture
+                int width = PANEL_COL - 1;              // the panel is on the right
                 for (int i = list.top; i < view_count && i < list.top + LIST_ROWS; i++) {
                     const Game *g = &games[view[i]];
                     char row[UI_COLS + 1];
@@ -719,8 +756,8 @@ void games_screen(void) {
                 }
                 draw_details(&games[view[list.sel]], note);
             }
-            ui_footer(L("X play  /\\ info  [] pin  L/R cat  START sort  SEL find  O back",
-                        "X main  /\\ info  [] pin  L/R kat  START urut  SEL cari  O kembali"));
+            ui_footer(L("X play   /\\ details   [] pin   SELECT search   O back",
+                        "X main   /\\ detail   [] pin   SELECT cari   O kembali"));
         }
         sceDisplayWaitVblankStart();
     }

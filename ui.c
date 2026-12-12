@@ -224,16 +224,15 @@ void ui_header(const char *title) {
 
     pspDebugScreenSetXY(0, 0);
     ui_color(COL_ACCENT, COL_BG); printf(" /\\_/\\   ");
-    ui_color(COL_TITLE, COL_BG);  printf("N y a L a u n c y");
+    ui_color(COL_DIM, COL_BG);    printf("NyaLauncy " NYA_VERSION);
 
+    // The screen title sits big next to Nya's face; the app name stays small
     pspDebugScreenSetXY(0, 1);
     ui_color(COL_ACCENT, COL_BG); printf("( %s )  ", nya_eyes());
-    ui_color(COL_DIM, COL_BG);    printf("Compact Launcher for PSP Go   ");
-    ui_color(COL_ACCENT2, COL_BG); printf(NYA_VERSION);
+    if (title && title[0]) { ui_color(COL_TITLE, COL_BG); printf("%.40s", title); }
 
     pspDebugScreenSetXY(0, 2);
     ui_color(COL_ACCENT, COL_BG); printf(" > ^ <   ");
-    if (title && title[0]) { ui_color(COL_ACCENT2, COL_BG); printf(">> %s", title); }
 
     pspDebugScreenSetXY(0, 3);
     ui_color(COL_LINE, COL_BG);
