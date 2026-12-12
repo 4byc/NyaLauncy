@@ -15,6 +15,7 @@
 #include "app.h"
 #include "ui.h"
 #include "fsutil.h"
+#include "isoinfo_core.h"
 
 static char dir[64], vboot[96], arkmenu[96];
 
@@ -31,6 +32,23 @@ static int find_ark(void) {
     return 0;
 }
 
+static int pbp_read(void *ctx, unsigned int off, void *buf, unsigned int len) {
+    SceUID fd = *(SceUID *)ctx;
+    if (sceIoLseek32(fd, off, PSP_SEEK_SET) != (int)off) return -1;
+    return sceIoRead(fd, buf, len);
+}
+
+// 1 if the PBP at path is a copy of NyaLauncy (its PARAM.SFO title). Such a
+// file must never be kept as ARK's own menu.
+static int is_nyalauncy(const char *path) {
+    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+    if (fd < 0) return 0;
+    char title[64] = "";
+    int r = pbp_get_info(pbp_read, &fd, title, sizeof(title), NULL, 0);
+    sceIoClose(fd);
+    return r == 0 && !strcmp(title, "NyaLauncy");
+}
+
 int bootmode_running_as_launcher(void) {
     const char *self = app_self_path();
     const char *slash = strrchr(self, '/');
@@ -45,8 +63,8 @@ int bootmode_is_on(void) {
 // ARK's own menu: the kept original once NyaLauncy is installed.
 const char *bootmode_ark_menu(void) {
     if (find_ark() < 0) return NULL;
-    if (fs_exists(arkmenu)) return arkmenu;
-    if (!bootmode_running_as_launcher() && fs_exists(vboot)) return vboot;
+    if (fs_exists(arkmenu) && !is_nyalauncy(arkmenu)) return arkmenu;
+    if (!bootmode_running_as_launcher() && fs_exists(vboot) && !is_nyalauncy(vboot)) return vboot;
     return NULL;
 }
 
@@ -54,7 +72,8 @@ const char *bootmode_ark_menu(void) {
 int bootmode_install(const char *src) {
     if (find_ark() < 0) return -1;
     if (!fs_exists(src)) return -2;
-    if (!fs_exists(arkmenu) && fs_exists(vboot) && fs_copy(vboot, arkmenu) < 0) return -3;
+    // Keep ARK's own menu only; a NyaLauncy copy in VBOOT.PBP is not ARK's menu.
+    if (!fs_exists(arkmenu) && fs_exists(vboot) && !is_nyalauncy(vboot) && fs_copy(vboot, arkmenu) < 0) return -3;
     if (fs_copy(src, vboot) < 0) return -4;
     if (arkset_set_launcher(1) < 0) return -5;
     return 0;
@@ -64,6 +83,10 @@ int bootmode_uninstall(void) {
     if (find_ark() < 0) return -1;
     if (arkset_set_launcher(0) < 0) return -2;
     if (fs_exists(arkmenu)) {
+        if (is_nyalauncy(arkmenu)) {        // a wrong backup: never put it back as ARK's menu
+            sceIoRemove(arkmenu);
+            return 0;
+        }
         if (fs_copy(arkmenu, vboot) < 0) return -3;      // ARK's menu back in place
         sceIoRemove(arkmenu);
     }
