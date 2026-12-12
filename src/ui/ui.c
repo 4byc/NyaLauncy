@@ -144,6 +144,7 @@ static void tick(void) {
 
 // ---------- input ----------
 #define USB_COMBO (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER)
+#define SHOT_KEYS (PSP_CTRL_LTRIGGER | PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT)
 #define USB_HOLD_FRAMES 60      // about one second, same as SELECT for Nerd Mode
 static unsigned int prev_buttons = 0;
 
@@ -155,6 +156,7 @@ unsigned int ui_read_pressed(void) {
     sceCtrlReadBufferPositive(&pad, 1);
     unsigned int pressed = pad.Buttons & ~prev_buttons;
     prev_buttons = pad.Buttons;
+    unsigned int fresh = pressed;
 
     // USB toggles after L+R alone are held for about a second (like SELECT
     // for Nerd Mode). A quick L+R press does nothing, so plugin combos such as
@@ -185,9 +187,10 @@ unsigned int ui_read_pressed(void) {
         combo_frames = combo_done = 0;
     }
 
-    // Screenshot: hold SELECT and press R (not with L: L+R+SELECT is PRXshot's).
-    // Both buttons are swallowed so R does not switch tabs.
-    if ((pressed & PSP_CTRL_RTRIGGER) && (pad.Buttons & PSP_CTRL_SELECT) && !(pad.Buttons & PSP_CTRL_LTRIGGER)) {
+    // Screenshot: L+R+SELECT, the same keys as PRXshot in games (PRXshot is
+    // only loaded for games). The L+R USB hold is cancelled by the extra key.
+    // Checked on the raw presses: the L+R hold above swallows them.
+    if ((fresh & SHOT_KEYS) && (pad.Buttons & SHOT_KEYS) == SHOT_KEYS) {
         char name[20];
         if (usb_is_on())
             ui_note(NOTE(NOTE_WARN, L("Screenshot: turn USB off first.", "Screenshot: matikan USB dulu.")));
@@ -198,7 +201,7 @@ unsigned int ui_read_pressed(void) {
             ui_note(NOTE(NOTE_OK, msg));
         } else
             ui_note(NOTE(NOTE_ERROR, L("Screenshot failed.", "Screenshot gagal.")));
-        pressed &= ~(PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT);
+        pressed &= ~SHOT_KEYS;
     }
 
     // Confirm and back sounds for every screen. A sound from ui_note() or a

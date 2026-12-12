@@ -112,7 +112,7 @@ static void storage_bar(int y, const char *label, const char *dev, const char *m
 }
 
 static void draw_panel(void) {
-    ui_frame(PANEL_X - 2, 4, UI_COLS - 1, 15, L("Status", "Status"));
+    ui_frame(PANEL_X - 2, 4, UI_COLS - 1, 15, NULL);
     int y = 5;
     pspDebugScreenSetXY(PANEL_X, y++); ui_section(L("Library", "Koleksi"));
     pspDebugScreenSetXY(PANEL_X, y++);
@@ -126,8 +126,8 @@ static void draw_panel(void) {
     if (last_title[0]) {            // Square starts it right away
         pspDebugScreenSetXY(PANEL_X, y);
         ui_color(COL_TEXT, COL_BG);    printf("%-10s", L("Last", "Terakhir"));
-        ui_color(COL_ACCENT2, COL_BG); printf("%-24.24s", last_title);
-        ui_color(COL_DIM, COL_BG);     printf(" []");
+        ui_color(COL_ACCENT2, COL_BG); printf("%-17.17s", last_title);
+        ui_color(COL_DIM, COL_BG);     printf(L(" []=play", " []=main"));
     }
     y++;
 
@@ -138,16 +138,6 @@ static void draw_panel(void) {
     // visible (ms0: points back to internal), so only show it when it is real.
     if (!ms0_is_alias())
         storage_bar(y++, "M.Stick", "ms0:", L("not found: reinsert M2", "tak terbaca: cek kartu M2"));
-    if (scePowerIsBatteryExist()) {
-        // Time left from the battery itself (minutes, <0 while unknown or charging)
-        char left[16] = "";
-        int mins = scePowerGetBatteryLifeTime();
-        if (scePowerIsBatteryCharging()) snprintf(left, sizeof(left), "%s", L("charging", "dicas"));
-        else if (mins > 0) snprintf(left, sizeof(left), L("%dh%02dm left", "sisa %dj%02dm"), mins / 60, mins % 60);
-        char pad[16];
-        snprintf(pad, sizeof(pad), "%-12s", left);     // clear a longer old text
-        ui_bar(PANEL_X, y, L("Battery", "Baterai"), scePowerGetBatteryLifePercent(), pad, 1);
-    }
 
 }
 
@@ -164,7 +154,7 @@ static void draw_menu(int sel) {
     ui_color(COL_TEXT, COL_BG); printf("%-63.63s", menu_desc[g_lang][sel][0]);
     pspDebugScreenSetXY(2, 18);
     ui_color(COL_DIM, COL_BG);  printf("%-63.63s", menu_desc[g_lang][sel][1]);
-    ui_frame(0, 16, UI_COLS - 1, 19, menu[g_lang][sel]);
+    ui_frame(0, 16, UI_COLS - 1, 19, NULL);
 }
 
 // Nya the NerdCat: an animated ASCII mascot that blinks, talks and swishes
@@ -174,8 +164,6 @@ static void draw_menu(int sel) {
 //      ([o]-[o])
 //      (  'w'  ) ~
 //       u     u
-#define NYA_X 46
-#define NYA_Y 22
 
 #define QUOTE_COUNT 9
 static const char *nya_quotes[LANG_COUNT][QUOTE_COUNT] = {
@@ -203,75 +191,13 @@ static const char *nya_quotes[LANG_COUNT][QUOTE_COUNT] = {
     },
 };
 
-// t advances every quarter second
-static void draw_nya(unsigned int t, int talking) {
-    int blink = (t % 16) == 15;
-    int talk  = talking && (t % 2);
-    int swish = (t / 2) % 2;
-    const char *eye = blink ? "[-]" : "[o]";
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y);
-    ui_color(COL_ACCENT, COL_BG);  printf("     /\\_/\\         ");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 1);
-    ui_color(COL_TEXT, COL_BG);    printf("    (");
-    ui_color(COL_ACCENT2, COL_BG); printf("%s-%s", eye, eye);
-    ui_color(COL_TEXT, COL_BG);    printf(")        ");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 2);
-    ui_color(COL_TEXT, COL_BG);    printf("    (  '");
-    ui_color(COL_ACCENT, COL_BG);  printf("%c", talk ? 'o' : 'w');
-    ui_color(COL_TEXT, COL_BG);    printf("'  ) ");
-    ui_color(COL_DIM, COL_BG);     printf(swish ? "~   " : " ~  ");
-
-    pspDebugScreenSetXY(NYA_X, NYA_Y + 3);
-    ui_color(COL_TEXT, COL_BG);    printf("     u     u       ");
-    ui_color(COL_TEXT, COL_BG);
-}
-
-//   .------------------------.
-//   | Um, actually...         >
-//   '------------------------'
-#define BUBBLE_X    20
-#define BUBBLE_W    24
-#define BUBBLE_TEXT (BUBBLE_W - 1)      // characters visible inside the bubble
-
 static const char *quote_text(int q) { return nya_quotes[g_lang][q % QUOTE_COUNT]; }
-
-// Only the text line; long remarks scroll like a news ticker.
-static void draw_bubble_text(int q, int offset) {
-    ui_color(COL_TEXT, COL_BG);
-    ui_marquee(BUBBLE_X + 2, NYA_Y + 1, BUBBLE_TEXT, quote_text(q), offset);
-}
-
-static void draw_bubble(int q) {
-    const int x = BUBBLE_X, y = NYA_Y, w = BUBBLE_W;
-    ui_color(COL_LINE, COL_BG);
-    pspDebugScreenSetXY(x, y);     printf(".");
-    for (int i = 0; i < w; i++) printf("-");
-    printf(".");
-    pspDebugScreenSetXY(x, y + 1); printf("|");
-    pspDebugScreenSetXY(x + w + 1, y + 1); printf(">");
-    pspDebugScreenSetXY(x, y + 2); printf("'");
-    for (int i = 0; i < w; i++) printf("-");
-    printf("'");
-    draw_bubble_text(q, 0);
-}
-
-// How long (in frames) a remark stays up: short ones 4 s, long ones until
-// they have scrolled all the way through once.
-#define SCROLL_DELAY 60     // frames before scrolling starts
-#define SCROLL_STEP  8      // frames per character
-static int quote_frames(int q) {
-    int len = (int)strlen(quote_text(q));
-    if (len <= BUBBLE_TEXT) return 240;
-    return SCROLL_DELAY + (len + 3) * SCROLL_STEP + 60;
-}
 
 static void draw_tip(int i) {
     pspDebugScreenSetXY(1, UI_ROW_STATUS);
-    ui_color(COL_ACCENT, COL_BG); printf("Tip: ");
-    ui_color(COL_DIM, COL_BG);    printf("%-61.61s", tips[g_lang][i % TIP_COUNT]);
+    // Tips and Nya's remarks take turns on the status row
+    ui_color(COL_ACCENT, COL_BG); printf(i % 2 ? "Nya: " : "Tip: ");
+    ui_color(COL_DIM, COL_BG);    printf("%-61.61s", i % 2 ? quote_text(i / 2) : tips[g_lang][(i / 2) % TIP_COUNT]);
 }
 
 static void draw_safe_note(void);
@@ -332,8 +258,6 @@ enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_P
 void home_screen(int safe_mode) {
     UiList list = { 0, 0 };
     int full = 1, nav = 0, tip = 0, frames = 0, booted = 0;
-    int quote = 0, qframes = 0;
-    unsigned int ticks = 0;
 
     refresh_stats();
     while (1) {
@@ -367,13 +291,10 @@ void home_screen(int safe_mode) {
             // Only Files and Plugins change the counts; rescanning both
             // storages after every screen made the menu slow to come back.
             if (open == OPEN_FILES || open == OPEN_PLUGINS) refresh_stats();
-            qframes = 0;            // the language may have changed: restart the remark
             safe_mode = 0;          // the safe-mode note has been seen
             full = 1;
         }
 
-        unsigned int t = ticks / 15;        // animation step every quarter second
-        int talking = qframes < 120;        // Nya talks for 2 s after each new remark
         if (full) {
             full = nav = 0;
             ui_header(L("Home", "Beranda"));
@@ -383,26 +304,13 @@ void home_screen(int safe_mode) {
             draw_status(safe_mode, tip);
             ui_footer(L("X open   /\\ Settings   START Power",
                         "X buka   /\\ Pengaturan   START Daya"));
-            draw_bubble(quote);
-            draw_nya(t, talking);
             if (!booted) { app_boot_ok(); booted = 1; }     // the menu is up: startup worked
         } else if (nav) {
             nav = 0;
             draw_menu(list.sel);    // only the menu and description change
         }
         ++frames;
-        ++ticks;
-        if (ticks % 15 == 0)        // animate Nya
-            draw_nya(ticks / 15, qframes < 120);
 
-        // Nya's remarks: short ones stay 4 s, long ones scroll through once
-        if (++qframes >= quote_frames(quote)) {
-            qframes = 0;
-            draw_bubble(++quote);
-        } else if (qframes > SCROLL_DELAY && qframes % SCROLL_STEP == 0 &&
-                   (int)strlen(quote_text(quote)) > BUBBLE_TEXT) {
-            draw_bubble_text(quote, (qframes - SCROLL_DELAY) / SCROLL_STEP);
-        }
         if (frames >= 300) {        // next tip every ~5 s
             frames = 0;
             draw_status(safe_mode, ++tip);

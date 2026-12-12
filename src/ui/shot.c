@@ -1,4 +1,4 @@
-// Screenshots of NyaLauncy itself: hold SELECT and press R. Saved as 24-bit
+// Screenshots of NyaLauncy itself: L+R+SELECT, like PRXshot in games. Saved as 24-bit
 // BMP in PSP/SCREENSHOT/NyaLauncy (PRXshot crashes the PSP inside the
 // launcher, so it is only used in games).
 #include <pspkernel.h>
