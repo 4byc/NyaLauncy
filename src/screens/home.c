@@ -125,7 +125,93 @@ static void build_cards(void) {
     }
 }
 
-static const char *icon_glyph[ICON_COUNT] = { "</>", " ~ ", "[=]", " + ", " * ", " O " };
+// 13x13 pixel icons drawn inside the circles ('#' = a pixel).
+static const char *icon_art[ICON_COUNT][13] = {
+    {   "             ",                  // Homebrew: a game pad
+        "             ",
+        "             ",
+        "  #########  ",
+        " ########### ",
+        "## # #### ###",
+        "#   ###### ##",
+        "## # #### ###",
+        "#############",
+        "####     ####",
+        " ##       ## ",
+        "             ",
+        "             " },
+    {   "      ###### ",                  // Music: two notes
+        "      #    # ",
+        "      ###### ",
+        "      #    # ",
+        "      #    # ",
+        "      #    # ",
+        "      #    # ",
+        "      #    # ",
+        "   ####  ####",
+        "  #####  ####",
+        "  ####    ## ",
+        "             ",
+        "             " },
+    {   "             ",                  // Files: a folder
+        " ####        ",
+        "#    #       ",
+        "#     ###### ",
+        "#############",
+        "#           #",
+        "#           #",
+        "#           #",
+        "#           #",
+        "#           #",
+        "#############",
+        "             ",
+        "             " },
+    {   "             ",                  // Plugins: a puzzle piece
+        "     ##      ",
+        "    ####     ",
+        " ####  ####  ",
+        " #        #  ",
+        " #        ## ",
+        "##        ###",
+        "##        ## ",
+        " #        #  ",
+        " #        #  ",
+        " ##########  ",
+        "             ",
+        "             " },
+    {   "      #      ",                  // Settings: a gear
+        "  #  ###  #  ",
+        "   #######   ",
+        "  ###   ###  ",
+        "  ##     ##  ",
+        " ###     ### ",
+        "####     ####",
+        " ###     ### ",
+        "  ##     ##  ",
+        "  ###   ###  ",
+        "   #######   ",
+        "  #  ###  #  ",
+        "      #      " },
+    {   "      #      ",                  // Power: the power symbol
+        "      #      ",
+        "  ##  #  ##  ",
+        " #    #    # ",
+        "#     #     #",
+        "#     #     #",
+        "#           #",
+        "#           #",
+        "#           #",
+        " #         # ",
+        "  #       #  ",
+        "   #######   ",
+        "             " },
+};
+
+static void draw_art(int i, int cx, int cy, u32 col) {
+    for (int y = 0; y < 13; y++)
+        for (int x = 0; x < 13; x++)
+            if (icon_art[i][y][x] == '#') ui_px_rect(cx - 6 + x, cy - 6 + y, 1, 1, col);
+}
 
 static const char *icon_name(int i) {
     return i < ICON_COUNT - 1 ? menu[g_lang][i + 1] : L("Power", "Daya");
@@ -189,9 +275,7 @@ static void draw_icons(int sel, int focused) {
             int px = cx + (int)(sinf(r) * ICON_R), py = ICON_Y + (int)(cosf(r) * ICON_R);
             ui_px_rect(px, py, on ? 2 : 1, on ? 2 : 1, c);
         }
-        pspDebugScreenSetXY(cx / UI_CELL_W - 1, ICON_Y / UI_CELL_H);
-        ui_color(on ? COL_ACCENT2 : COL_DIM, COL_BG);
-        printf("%s", icon_glyph[i]);
+        draw_art(i, cx, ICON_Y, on ? COL_ACCENT2 : COL_DIM);
     }
     // name of the selected icon under the row
     pspDebugScreenSetXY(0, 24); ui_color(COL_TEXT, COL_BG); printf("%*s", 67, "");
