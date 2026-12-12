@@ -1,5 +1,16 @@
 TARGET = nyalauncy
-OBJS = main.o icon.o intro.o search.o preview.o home.o homebrew.o games.o saves.o transfer.o gameplug.o work.o files.o settings.o power.o bootmode.o plugins.o nerd.o sysinfo.o usb.o ui.o sound.o lang.o config.o config_core.o fsutil.o arkset.o isoinfo_core.o plugins_core.o library_core.o crc32_core.o sctrl_stub.o
+# Sources by folder (see README "Project layout")
+UI      = ui icon intro search work
+SCREENS = home games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd
+SYSTEM  = config bootmode arkset fsutil sound preview lang sctrl_stub
+CORE    = config_core isoinfo_core plugins_core library_core crc32_core
+
+OBJS = src/main.o \
+       $(addprefix src/ui/,$(addsuffix .o,$(UI))) \
+       $(addprefix src/screens/,$(addsuffix .o,$(SCREENS))) \
+       $(addprefix src/system/,$(addsuffix .o,$(SYSTEM))) \
+       $(addprefix src/core/,$(addsuffix .o,$(CORE)))
+INCDIR = src src/ui src/screens src/system src/core
 
 # -MMD -MP: write .d files listing the headers each object uses, so editing
 # a header (e.g. NYA_VERSION in ui.h) rebuilds every file that includes it.
