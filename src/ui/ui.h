@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.96"
+#define NYA_VERSION "v0.97"
 
 // Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
 // saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.

@@ -13,6 +13,9 @@ void player_title(int i, char *out, int cap);
 
 int  player_play(int i);            // starts track i (or switches to it)
 void player_stop(void);             // safe any time; call before starting a game
+// USB mode on/off: a song held in memory keeps playing; the next one waits.
+void player_storage_busy(int busy);
+int  player_in_memory(void);
 void player_pause(void);            // toggles
 void player_skip(int forward);
 int  player_current(void);          // playing track, -1 if none

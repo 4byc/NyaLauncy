@@ -103,9 +103,24 @@ static int load_modules(void) {
     return 1;
 }
 
+// The song is read whole into memory when it fits, so it keeps playing
+// while USB mode gives the storage to the PC.
+static unsigned char *whole;
+static int whole_size;
+static volatile int storage_busy;
+
+void player_storage_busy(int busy) { storage_busy = busy; }
+int  player_in_memory(void) { return whole != NULL; }
+
 static int fill(SceUID fd, int h) {
     SceUChar8 *dst; SceInt32 want, pos;
     if (sceMp3GetInfoToAddStreamData(h, &dst, &want, &pos) < 0) return -1;
+    if (whole) {
+        int n = pos < whole_size ? whole_size - pos : 0;
+        if (n > want) n = want;
+        memcpy(dst, whole + pos, n);
+        return sceMp3NotifyAddStreamData(h, n);
+    }
     if (sceIoLseek32(fd, pos, PSP_SEEK_SET) < 0) return -1;
     int n = sceIoRead(fd, dst, want);
     if (n < 0) return -1;
@@ -140,15 +155,24 @@ static void update_levels(const short *pcm, int samples, int ch) {
 
 // Plays one track. Returns 1 when it ended, 0 when stopped or skipped.
 static int play_one(const char *path) {
+    // USB mode: the storage is the PC's; the next song waits for it
+    while (storage_busy && !quit_flag && request < 0) sceKernelDelayThread(100000);
+    if (quit_flag || request >= 0) return 0;
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) { log_fail(path, 1, fd); return -1; }
     int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
     int start = read_tag(fd);
+    whole = malloc(size);
+    if (whole) {
+        sceIoLseek32(fd, 0, PSP_SEEK_SET);
+        if (sceIoRead(fd, whole, size) == size) whole_size = size;
+        else { free(whole); whole = NULL; }
+    }
     static unsigned char mp3buf[MP3_BUF] __attribute__((aligned(64)));
     static unsigned char pcmbuf[PCM_BUF] __attribute__((aligned(64)));
     SceMp3InitArg arg = { start, size, mp3buf, sizeof(mp3buf), pcmbuf, sizeof(pcmbuf) };
     int h = sceMp3ReserveMp3Handle(&arg);
-    if (h < 0) { log_fail(path, 2, h); sceIoClose(fd); return -1; }
+    if (h < 0) { log_fail(path, 2, h); sceIoClose(fd); if (whole) { free(whole); whole = NULL; } return -1; }
     int ended = -1, frames = 0, r;
     if ((r = fill(fd, h)) < 0) log_fail(path, 3, r);
     else if ((r = sceMp3Init(h)) < 0) log_fail(path, 4, r);
@@ -211,6 +235,7 @@ static int play_one(const char *path) {
     }
     sceMp3ReleaseMp3Handle(h);
     sceIoClose(fd);
+    if (whole) { free(whole); whole = NULL; }
     memset((void *)levels, 0, sizeof(levels));
     return ended;
 }

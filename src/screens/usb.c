@@ -50,7 +50,10 @@ int usb_last_error(void) { return last_err; }
 
 int usb_enable(void) {
     if (usb_on) return 0;
-    player_stop();                      // the PC takes the storage the music is read from
+    // The PC takes the storage. A song held in memory plays on; one read
+    // from the storage has to stop.
+    if (!player_in_memory()) player_stop();
+    player_storage_busy(1);
     int r = load_modules();
     if (r < 0) { last_err = r; return r; }
     sceUsbStart(PSP_USBBUS_DRIVERNAME, 0, 0);
@@ -69,6 +72,7 @@ int usb_enable(void) {
 
 void usb_disable(void) {
     if (!usb_on) return;
+    player_storage_busy(0);
     pc_touched = 1;                 // the PC may have changed files
     sceUsbDeactivate(USB_PID);
     sceUsbStop(PSP_USBSTOR_EF_DRIVERNAME, 0, 0);
