@@ -13,6 +13,7 @@ int  g_theme = 0;
 int  g_intro = 1;
 int  g_preview = 1;
 int  g_motion = 0;
+int  g_nclock = 0;
 int  g_dev = 0;
 char g_recent[RECENT_MAX][CFG_PATH_LEN];
 int  g_recent_count = 0;
@@ -63,6 +64,8 @@ static void parse_line(char *line) {
         g_dev = atoi(val) != 0;
     } else if (!strcmp(key, "sound")) {
         g_sound = atoi(val) != 0;
+    } else if (!strcmp(key, "nclock")) {
+        g_nclock = atoi(val) != 0;
     } else if (!strcmp(key, "motion")) {
         g_motion = atoi(val) != 0;
     } else if (!strcmp(key, "preview")) {
@@ -101,8 +104,8 @@ static int add(char *buf, int cap, int len, const char *fmt, const char *a, int 
 }
 
 int cfg_format(char *buf, int cap) {
-    int len = snprintf(buf, cap, "lang=%s\nidle=%d\nautostart=%d\nsound=%d\ntheme=%d\nintro=%d\npreview=%d\nmotion=%d\ndev=%d\nseen=%d\n",
-                       g_lang == LANG_ID ? "id" : "en", g_idle, g_autostart, g_sound, g_theme, g_intro, g_preview, g_motion, g_dev, g_last_seen);
+    int len = snprintf(buf, cap, "lang=%s\nidle=%d\nautostart=%d\nsound=%d\ntheme=%d\nintro=%d\npreview=%d\nmotion=%d\nnclock=%d\ndev=%d\nseen=%d\n",
+                       g_lang == LANG_ID ? "id" : "en", g_idle, g_autostart, g_sound, g_theme, g_intro, g_preview, g_motion, g_nclock, g_dev, g_last_seen);
     if (len >= cap) return -1;
     for (int i = 0; i < g_recent_count; i++) len = add(buf, cap, len, "recent=%s\n", g_recent[i], 0, 0);
     for (int i = 0; i < g_fav_count; i++)    len = add(buf, cap, len, "fav=%s\n", g_fav[i], 0, 0);

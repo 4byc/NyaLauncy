@@ -10,6 +10,8 @@
 #include <psppower.h>
 #include <psprtc.h>
 #include <stdio.h>
+#include <math.h>
+#include "config.h"
 #include "ui.h"
 #include "lang.h"
 #include "sound.h"
@@ -50,6 +52,50 @@ static void draw_clock(const ScePspDateTime *t, int colon_on) {
     ui_color(COL_ACCENT, COL_BG);
     pspDebugScreenSetXY(CLOCK_X + 16, CLOCK_Y + 1); printf(colon_on ? "##" : "  ");
     pspDebugScreenSetXY(CLOCK_X + 16, CLOCK_Y + 3); printf(colon_on ? "##" : "  ");
+}
+
+// ---------- analog clock ----------
+// A round face drawn in pixels, with a second hand that sweeps smoothly at
+// 60 fps. Only the hands are redrawn: last frame's hands are painted over in
+// the background color first.
+#define AC_X 130
+#define AC_Y 72
+#define AC_R 46
+static float hand_ang[3] = { -1, -1, -1 };      // hour, minute, second (radians)
+
+static void px_line(float ang, int from, int to, int thick, u32 col) {
+    float s = sinf(ang), c = -cosf(ang);
+    for (int d = from; d <= to; d++) {
+        int x = AC_X + (int)(s * d + 0.5f), y = AC_Y + (int)(c * d + 0.5f);
+        ui_px_rect(x - thick / 2, y - thick / 2, thick, thick, col);
+    }
+}
+
+static void analog_face(void) {
+    for (int a = 0; a < 360; a++) {             // the ring
+        float r = a * 3.14159265f / 180;
+        ui_px_rect(AC_X + (int)(sinf(r) * AC_R), AC_Y - (int)(cosf(r) * AC_R), 1, 1, COL_LINE);
+    }
+    for (int h = 0; h < 12; h++)                // hour marks, longer at 12, 3, 6, 9
+        px_line(h * 3.14159265f / 6, AC_R - (h % 3 ? 4 : 8), AC_R - 2, h % 3 ? 1 : 2, h % 3 ? COL_DIM : COL_ACCENT);
+    hand_ang[0] = hand_ang[1] = hand_ang[2] = -1;
+}
+
+static void analog_hands(const ScePspDateTime *t) {
+    const float PI = 3.14159265f;
+    float sec = t->second + t->microsecond / 1000000.0f;
+    float ang[3] = {
+        ((t->hour % 12) + t->minute / 60.0f) * PI / 6,
+        (t->minute + sec / 60) * PI / 30,
+        sec * PI / 30,
+    };
+    if (g_motion) ang[2] = t->second * PI / 30;      // Reduce motion: ticks once a second
+    static const int len[3] = { 22, 32, 36 }, thick[3] = { 3, 2, 1 };
+    for (int i = 0; i < 3; i++)
+        if (hand_ang[i] >= 0) px_line(hand_ang[i], 0, len[i], thick[i], COL_BG);
+    u32 col[3] = { COL_TEXT, COL_ACCENT2, COL_ACCENT };
+    for (int i = 0; i < 3; i++) { px_line(ang[i], 0, len[i], thick[i], col[i]); hand_ang[i] = ang[i]; }
+    ui_px_rect(AC_X - 2, AC_Y - 2, 5, 5, COL_ACCENT);
 }
 
 static const char *weekday[LANG_COUNT][7] = {
@@ -209,7 +255,8 @@ void nerd_mode_screen(void) {
     draw_frame();
     draw_unlock(0);
     sceRtcGetCurrentClockLocalTime(&t);
-    draw_clock(&t, 1);
+    if (g_nclock) { analog_face(); analog_hands(&t); }
+    else draw_clock(&t, 1);
     draw_info(&t);
     draw_nya(0);
 
@@ -232,11 +279,15 @@ void nerd_mode_screen(void) {
             draw_unlock(0);
         }
 
+        if (g_nclock) {                         // analog: hands move every frame
+            sceRtcGetCurrentClockLocalTime(&t);
+            analog_hands(&t);
+        }
         if (++frames >= 30) {                   // twice per second
             frames = 0;
             sec++;
             sceRtcGetCurrentClockLocalTime(&t);
-            draw_clock(&t, sec % 2);
+            if (!g_nclock) draw_clock(&t, sec % 2);
             if (sec % 2 == 0) {
                 draw_info(&t);
                 draw_nya(sec / 2);

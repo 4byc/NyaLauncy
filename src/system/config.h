@@ -24,6 +24,7 @@ extern int  g_theme;                             // color theme, 0 = Classic
 extern int  g_intro;                             // 1 = startup intro on
 extern int  g_preview;                           // 1 = game music preview on
 extern int  g_motion;                            // 1 = reduce motion (fewer animations)
+extern int  g_nclock;                            // Nerd Mode clock: 0 digital, 1 analog
 extern int  g_sound;                             // 1 = menu sound effects on
 extern int  g_dev;                               // 1 = Developer Mode (shows Reload NyaLauncy)
 extern char g_recent[RECENT_MAX][CFG_PATH_LEN];  // most recent first

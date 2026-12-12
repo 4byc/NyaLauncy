@@ -7,7 +7,7 @@
 #include <string.h>
 #include "shot.h"
 
-#define SHOT_DIR "ms0:/PSP/SCREENSHOT/NyaLauncy"
+#define SHOT_DIR "ef0:/PSP/SCREENSHOT/NyaLauncy"     // PSP Go internal storage
 
 static void put32(unsigned char *p, unsigned v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
 
@@ -17,7 +17,7 @@ int shot_save(char *name, int cap) {
     if (!top || fmt != PSP_DISPLAY_PIXEL_FORMAT_8888) return -1;
     const unsigned *fb = (const unsigned *)((unsigned)top | 0x40000000);
 
-    sceIoMkdir("ms0:/PSP/SCREENSHOT", 0777);
+    sceIoMkdir("ef0:/PSP/SCREENSHOT", 0777);
     sceIoMkdir(SHOT_DIR, 0777);
     char path[64];
     SceIoStat st;
@@ -49,7 +49,7 @@ int shot_save(char *name, int cap) {
         ok = sceIoWrite(fd, row, ROW) == ROW;
     }
     sceIoClose(fd);
-    sceIoSync("ms0:", 0);
+    sceIoSync("ef0:", 0);
     if (!ok) { sceIoRemove(path); return -1; }
     snprintf(name, cap, "NYA_%04d.BMP", n);
     return 0;

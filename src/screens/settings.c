@@ -14,14 +14,14 @@
 
 #define printf pspDebugScreenPrintf
 
-#define SETTINGS_COUNT 16
-enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_MOTION, SET_BACK };
+#define SETTINGS_COUNT 17
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_MOTION, SET_NCLOCK, SET_BACK };
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game previews", "Reduce motion", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game previews", "Reduce motion", "Nerd clock", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Preview game", "Kurangi animasi", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Preview game", "Kurangi animasi", "Jam Nerd Mode", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -40,6 +40,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Nya's short animation when NyaLauncy starts. Any button skips it.",
         "Picture and music of a game when the cursor rests on it, like the XMB.",
         "Fewer animations: the cursor jumps and panels appear at once.",
+        "Nerd Mode clock: big digital numbers, or an analog face with hands.",
         "Back to the main menu.",
     },
     {
@@ -58,6 +59,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Animasi singkat Nya saat NyaLauncy dibuka. Tombol apa saja melewatinya.",
         "Gambar dan musik game saat kursor berhenti di game itu, seperti di XMB.",
         "Lebih sedikit animasi: kursor langsung pindah, panel langsung tampil.",
+        "Jam di Nerd Mode: angka digital besar, atau jam analog berjarum.",
         "Kembali ke menu utama.",
     },
 };
@@ -141,7 +143,7 @@ static const char *cat_desc[LANG_COUNT][CAT_COUNT] = {
 static const int look_items[]   = { SET_THEME, SET_LANG, SET_INTRO, SET_MOTION };
 static const int sound_items[]  = { SET_SOUND, SET_PREVIEW };
 static const int game_items[]   = { SET_CLOCK, SET_AUTO };
-static const int nya_items[]    = { SET_IDLE, SET_NERD };
+static const int nya_items[]    = { SET_IDLE, SET_NCLOCK, SET_NERD };
 static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_DEV };
 #define N_ITEMS(a) (int)(sizeof(a) / sizeof(a[0]))
 static const struct { const int *items; int count; } cats[CAT_COUNT] = {
@@ -154,8 +156,8 @@ static const struct { const int *items; int count; } cats[CAT_COUNT] = {
 #define RIGHT_C  22                     // settings text, columns 22..65
 #define RIGHT_W  44
 #define PANE_TOP 5
-#define PANE_BOT 21                     // frames on rows 4 and 22
-#define DESC_ROW 24                     // description, framed rows 23..26
+#define PANE_BOT 11                     // frames on rows 4 and 12: room for 6 rows
+#define DESC_ROW 15                     // description, framed rows 14..17
 
 static const char *on_off(int v) { return v ? L("On", "Nyala") : L("Off", "Mati"); }
 
@@ -166,6 +168,7 @@ static const char *value_of(int item, int clock, char *buf, int cap) {
     case SET_LANG:    return lang_name(g_lang);
     case SET_INTRO:   return on_off(g_intro);
     case SET_MOTION:  return on_off(g_motion);
+    case SET_NCLOCK:  return g_nclock ? L("Analog", "Analog") : L("Digital", "Digital");
     case SET_SOUND:   return on_off(g_sound);
     case SET_PREVIEW: return on_off(g_preview);
     case SET_CLOCK:   clock_label(clock, buf, cap); return buf;
@@ -188,6 +191,7 @@ static UiNote activate(int item, int *clock) {
     case SET_THEME:   g_theme = (g_theme + 1) % THEME_COUNT; return save_setting();
     case SET_INTRO:   g_intro = !g_intro; return save_setting();
     case SET_MOTION:  g_motion = !g_motion; return save_setting();
+    case SET_NCLOCK:  g_nclock = !g_nclock; return save_setting();
     case SET_PREVIEW: g_preview = !g_preview; return save_setting();
     case SET_SOUND: {
         g_sound = !g_sound;
