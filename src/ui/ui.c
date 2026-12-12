@@ -13,6 +13,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "ui.h"
+#include "shot.h"
 #include "lang.h"
 #include "config.h"
 #include "sound.h"
@@ -182,6 +183,22 @@ unsigned int ui_read_pressed(void) {
     } else {
         if (combo_frames || combo_done) pressed &= ~USB_COMBO;
         combo_frames = combo_done = 0;
+    }
+
+    // Screenshot: hold SELECT and press R (not with L: L+R+SELECT is PRXshot's).
+    // Both buttons are swallowed so R does not switch tabs.
+    if ((pressed & PSP_CTRL_RTRIGGER) && (pad.Buttons & PSP_CTRL_SELECT) && !(pad.Buttons & PSP_CTRL_LTRIGGER)) {
+        char name[20];
+        if (usb_is_on())
+            ui_note(NOTE(NOTE_WARN, L("Screenshot: turn USB off first.", "Screenshot: matikan USB dulu.")));
+        else if (shot_save(name, sizeof(name)) == 0) {
+            static char msg[64];
+            snprintf(msg, sizeof(msg), L("Screenshot saved: %s", "Screenshot tersimpan: %s"), name);
+            sound_play(SND_OK);
+            ui_note(NOTE(NOTE_OK, msg));
+        } else
+            ui_note(NOTE(NOTE_ERROR, L("Screenshot failed.", "Screenshot gagal.")));
+        pressed &= ~(PSP_CTRL_RTRIGGER | PSP_CTRL_SELECT);
     }
 
     // Confirm and back sounds for every screen. A sound from ui_note() or a

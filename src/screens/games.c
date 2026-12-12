@@ -660,7 +660,8 @@ void games_screen(void) {
         if (sel_frames >= 0) {
             SceCtrlData pad;
             sceCtrlPeekBufferPositive(&pad, 1);
-            if (pad.Buttons & PSP_CTRL_SELECT) { if (++sel_frames > 40) sel_frames = -1; }
+            if (pad.Buttons & PSP_CTRL_RTRIGGER) sel_frames = -1;   // SELECT+R is a screenshot
+            else if (pad.Buttons & PSP_CTRL_SELECT) { if (++sel_frames > 40) sel_frames = -1; }
             else {
                 sel_frames = -1;
                 static const char *names[MAX_GAMES];

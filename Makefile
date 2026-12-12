@@ -1,6 +1,6 @@
 TARGET = nyalauncy
 # Sources by folder (see README "Project layout")
-UI      = ui icon intro search work
+UI      = ui icon intro search work shot
 SCREENS = home games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd
 SYSTEM  = config bootmode arkset fsutil sound preview lang sctrl_stub
 CORE    = config_core isoinfo_core plugins_core library_core crc32_core
