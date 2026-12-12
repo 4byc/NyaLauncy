@@ -22,6 +22,7 @@ extern int  g_idle;                              // IDLE_* option
 extern int  g_autostart;                         // 1 = start the last game when NyaLauncy opens
 extern int  g_theme;                             // color theme, 0 = Classic
 extern int  g_intro;                             // 1 = startup intro on
+extern int  g_preview;                           // 1 = game music preview on
 extern int  g_sound;                             // 1 = menu sound effects on
 extern int  g_dev;                               // 1 = Developer Mode (shows Reload NyaLauncy)
 extern char g_recent[RECENT_MAX][CFG_PATH_LEN];  // most recent first

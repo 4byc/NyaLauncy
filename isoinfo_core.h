@@ -26,6 +26,11 @@ int sfo_get_string(const unsigned char *sfo, int size, const char *key, char *ou
 
 // Where ICON0.PNG is: inside a plain ISO (PSP_GAME/ICON0.PNG) or an
 // EBOOT.PBP. Returns 0 and the byte offset and size, or <0 if there is none.
+// Any file in PSP_GAME of a plain ISO, e.g. "SND0.AT3".
+int iso_find_file(iso_read_fn rd, void *ctx, const char *name, unsigned int *off, unsigned int *size);
+// One part of an EBOOT.PBP.
+enum { PBP_SFO, PBP_ICON0, PBP_ICON1, PBP_PIC0, PBP_PIC1, PBP_SND0, PBP_PSP };
+int pbp_find_entry(iso_read_fn rd, void *ctx, int entry, unsigned int *off, unsigned int *size);
 int iso_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
 int pbp_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
 

@@ -13,14 +13,14 @@
 
 #define printf pspDebugScreenPrintf
 
-#define SETTINGS_COUNT 14
-enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_BACK };
+#define SETTINGS_COUNT 15
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_BACK };
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game music", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Musik game", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -37,6 +37,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "For testing new builds: shows Reload NyaLauncy in Power.",
         "Colors of every screen: Classic, Midnight, Sakura or Matrix.",
         "Nya's short animation when NyaLauncy starts. Any button skips it.",
+        "Play a game's own music when the cursor rests on it, like the XMB.",
         "Back to the main menu.",
     },
     {
@@ -53,6 +54,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Untuk tes build baru: tampilkan Muat ulang NyaLauncy di Daya.",
         "Warna semua layar: Classic, Midnight, Sakura atau Matrix.",
         "Animasi singkat Nya saat NyaLauncy dibuka. Tombol apa saja melewatinya.",
+        "Putar musik game saat kursor berhenti di game itu, seperti di XMB.",
         "Kembali ke menu utama.",
     },
 };
@@ -140,7 +142,7 @@ static const char *group_desc[LANG_COUNT][GROUP_COUNT] = {
     },
 };
 
-static const int look_items[]   = { SET_THEME, SET_INTRO, SET_SOUND, SET_LANG, SET_IDLE, SET_NERD, SET_BACK };
+static const int look_items[]   = { SET_THEME, SET_INTRO, SET_SOUND, SET_PREVIEW, SET_LANG, SET_IDLE, SET_NERD, SET_BACK };
 static const int game_items[]   = { SET_CLOCK, SET_AUTO, SET_BACK };
 static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_DEV, SET_BACK };
 #define N_ITEMS(a) (int)(sizeof(a) / sizeof(a[0]))
@@ -168,6 +170,7 @@ static void group_screen(int group, const int *items, int count) {
             case SET_DEV:   g_dev = !g_dev; note = save_setting(); break;
             case SET_THEME: g_theme = (g_theme + 1) % THEME_COUNT; note = save_setting(); break;
             case SET_INTRO: g_intro = !g_intro; note = save_setting(); break;
+            case SET_PREVIEW: g_preview = !g_preview; note = save_setting(); break;
             case SET_SOUND:
                 g_sound = !g_sound;
                 note = save_setting();
@@ -196,6 +199,7 @@ static void group_screen(int group, const int *items, int count) {
                 case SET_SOUND: ui_item(s, "%s: %s", name, g_sound ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_THEME: ui_item(s, "%s: %s", name, UI_THEME.name); break;
                 case SET_INTRO: ui_item(s, "%s: %s", name, g_intro ? L("On", "Nyala") : L("Off", "Mati")); break;
+                case SET_PREVIEW: ui_item(s, "%s: %s", name, g_preview ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_DEV:   ui_item(s, "%s: %s", name, g_dev ? L("On", "Nyala") : L("Off", "Mati")); break;
                 case SET_BOOT:  ui_item(s, "%s: %s", name, bootmode_is_on() ? L("On", "Nyala") : L("Off", "Mati")); break;
                 default:        ui_item(s, "%s", name);

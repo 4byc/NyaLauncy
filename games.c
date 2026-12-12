@@ -34,6 +34,7 @@
 #include "work.h"
 #include "icon.h"
 #include "search.h"
+#include "preview.h"
 
 static Game games[MAX_GAMES];
 static int game_count;
@@ -281,6 +282,7 @@ static int today(void) {
 }
 
 static int launch_iso(Game *g) {
+    preview_stop();                     // the game needs the audio and memory
     usb_disable();          // never hand USB mode over to a game
     recent_add(g->path);
     stats_record(g->path, today());
@@ -582,11 +584,26 @@ void games_screen(void) {
     UiNote note = NO_NOTE;
     int dirty = 1;
     int sel_frames = -1;                // SELECT tapped: search (held: Nerd Mode)
+    int rest = 0;                       // frames the cursor has rested on one game
+    char resting[PATH_LEN] = "";
     rescan(&list, 0);
 
     while (1) {
         unsigned int p = ui_read_pressed();
         if (p & UI_REDRAW) dirty = 1;
+        // Game music preview: after resting ~1 s on a game; any action stops it
+        {
+            const char *cur = view_count > 0 ? games[view[list.sel]].path : "";
+            if (strcmp(cur, resting) || (p & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE | PSP_CTRL_SQUARE | PSP_CTRL_START | PSP_CTRL_SELECT))) {
+                if (rest < 0 || strcmp(cur, resting)) preview_stop();
+                snprintf(resting, sizeof(resting), "%s", cur);
+                rest = 0;
+            } else if (rest >= 0 && cur[0] && ++rest >= 60) {
+                preview_play(cur);
+                rest = -1;                          // playing
+            }
+            if (p & (PSP_CTRL_CROSS | PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE | PSP_CTRL_SELECT)) { preview_stop(); rest = 0; }
+        }
         if (p & PSP_CTRL_CIRCLE) {
             if (!query[0]) return;
             query[0] = 0;                  // first O clears the search
