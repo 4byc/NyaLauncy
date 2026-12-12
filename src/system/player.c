@@ -143,12 +143,20 @@ static int play_one(const char *path) {
     else if ((r = sceMp3Init(h)) < 0) log_fail(path, 4, r);
     else {
         int rate = sceMp3GetSamplingRate(h), ch = sceMp3GetMp3ChannelNum(h);
-        int kbps = sceMp3GetBitRate(h), max = sceMp3GetMaxOutputSample(h);
+        int kbps = sceMp3GetBitRate(h);
+        if (ch < 1) ch = 2;
         dur_sec = kbps > 0 ? (int)((long long)(size - start) * 8 / (kbps * 1000)) : 0;
         sceMp3SetLoopNum(h, 0);
-        static short out[1152 * 2] __attribute__((aligned(64)));
-        if (max <= 0 || max > 1152) max = 1152;
-        if ((r = sceAudioSRCChReserve(max, rate, 2)) < 0) log_fail(path, 5, r);
+        // Output on a normal audio channel, which always runs at 44.1 kHz.
+        // (The PSP's SRC channel refused these files: code 0x80268002.)
+        // Songs at other rates (48 kHz is common) are resampled on the way.
+        enum { OUT_N = 1024 };
+        static short out[OUT_N * 2] __attribute__((aligned(64)));
+        int filled = 0;
+        unsigned int step = rate > 0 ? (unsigned int)(((unsigned long long)rate << 16) / 44100) : 65536;
+        unsigned int phase = 0;                       // 16.16 position in the decoded frame
+        int och = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, OUT_N, PSP_AUDIO_FORMAT_STEREO);
+        if (och < 0) log_fail(path, 5, och);
         else {
             while (!quit_flag && request < 0) {
                 if (paused) { sceKernelDelayThread(20000); continue; }
@@ -161,18 +169,28 @@ static int play_one(const char *path) {
                 }
                 frames++;
                 int n = bytes / (2 * ch);
-                if (n > max) n = max;
-                for (int i = 0; i < n; i++) {             // mono becomes stereo
-                    out[i * 2]     = pcm[i * ch];
-                    out[i * 2 + 1] = pcm[i * ch + (ch > 1)];
+                while ((phase >> 16) < (unsigned int)n) {
+                    int i = phase >> 16;
+                    out[filled * 2]     = pcm[i * ch];
+                    out[filled * 2 + 1] = pcm[i * ch + (ch > 1)];
+                    phase += step;
+                    if (++filled == OUT_N) {
+                        update_levels(out, OUT_N, 2);
+                        sceAudioOutputBlocking(och, PSP_AUDIO_VOLUME_MAX, out);
+                        filled = 0;
+                        if (quit_flag || request >= 0) break;
+                    }
                 }
-                if (n < max) memset(out + n * 2, 0, (max - n) * 4);
-                update_levels(out, n, 2);
-                sceAudioSRCOutputBlocking(PSP_AUDIO_VOLUME_MAX, out);
+                phase -= (unsigned int)n << 16;
                 pos_sec = sceMp3GetSumDecodedSample(h) / (rate > 0 ? rate : 44100);
             }
+            if (filled > 0 && !quit_flag && request < 0) {    // the last bit of the song
+                memset(out + filled * 2, 0, (OUT_N - filled) * 4);
+                sceAudioOutputBlocking(och, PSP_AUDIO_VOLUME_MAX, out);
+            }
             ended = frames == 0 ? -1 : (!quit_flag && request < 0);
-            sceAudioSRCChRelease();
+            while (sceAudioGetChannelRestLen(och) > 0) sceKernelDelayThread(1000);
+            sceAudioChRelease(och);
         }
     }
     sceMp3ReleaseMp3Handle(h);
