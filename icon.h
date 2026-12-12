@@ -1,19 +1,23 @@
-// Game icons (ICON0.PNG, 144x80) drawn straight onto the text screen.
+// Game pictures drawn straight onto the text screen: ICON0.PNG (144x80)
+// and PIC1.PNG (480x272, the XMB background), each in its own slot.
 #ifndef ICON_H
 #define ICON_H
 
-#define ICON_W 144
-#define ICON_H_PX 80
+enum { PIC_ICON0, PIC_PIC1, PIC_SLOTS };
 
-// Loads the icon of an ISO or EBOOT.PBP into the icon slot. Returns 0, or
-// <0 if the file has none (CSO/ZSO are compressed and have no icon here).
-int icon_load(const char *path);
+// Loads a picture of an ISO or EBOOT.PBP into its slot. Returns 0, or <0
+// if the file has none (CSO/ZSO are compressed: no pictures for them).
+// Loading the same file again is free.
+int icon_load(int slot, const char *path);
 
-// Draws the loaded icon with its top-left corner at pixel (x, y), scaled by
-// half if `half` is set. Draws Nya's face in a box if no icon is loaded.
-void icon_draw(int x, int y, int half);
+// Draws a slot scaled to w x h with its top-left corner at pixel (x, y).
+// An empty slot draws a plain frame, so an old picture never stays behind.
+void icon_draw(int slot, int x, int y, int w, int h);
 
-// Frees the icon memory.
-void icon_free(void);
+// 1 if the slot already holds (or has looked for) the picture of path.
+int icon_is(int slot, const char *path);
+
+// Frees one slot.
+void icon_free(int slot);
 
 #endif

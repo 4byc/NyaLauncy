@@ -1,8 +1,9 @@
-// Game icons: ICON0.PNG read from an ISO or EBOOT.PBP, decoded with
-// stb_image, and written straight into the frame buffer next to the text.
+// Game pictures: ICON0.PNG / PIC1.PNG read from an ISO or EBOOT.PBP,
+// decoded with stb_image, and written straight into the frame buffer.
 #include <pspkernel.h>
 #include <pspdisplay.h>
 #include <pspiofilemgr.h>
+#include <stdio.h>
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
@@ -18,10 +19,12 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include <stb_image.h>
 
-#define ICON_FILE_MAX (256 * 1024)       // bigger ICON0s are skipped
+static const struct { const char *iso_name; int pbp_entry; unsigned int max; } kinds[PIC_SLOTS] = {
+    { "ICON0.PNG", PBP_ICON0, 256 * 1024 },
+    { "PIC1.PNG",  PBP_PIC1,  1024 * 1024 },
+};
 
-static unsigned char *pixels;            // RGBA, w x h
-static int iw, ih;
+static struct { unsigned char *px; int w, h; char path[256]; } slots[PIC_SLOTS];
 
 static int fd_read(void *ctx, unsigned int off, void *buf, unsigned int len) {
     SceUID fd = *(SceUID *)ctx;
@@ -29,32 +32,37 @@ static int fd_read(void *ctx, unsigned int off, void *buf, unsigned int len) {
     return sceIoRead(fd, buf, len);
 }
 
-void icon_free(void) {
-    if (pixels) stbi_image_free(pixels);
-    pixels = NULL;
-    iw = ih = 0;
+void icon_free(int s) {
+    if (s < 0 || s >= PIC_SLOTS) return;
+    if (slots[s].px) stbi_image_free(slots[s].px);
+    slots[s].px = NULL;
+    slots[s].w = slots[s].h = 0;
+    slots[s].path[0] = '\0';
 }
 
-int icon_load(const char *path) {
-    icon_free();
+int icon_load(int s, const char *path) {
+    if (s < 0 || s >= PIC_SLOTS) return -1;
+    if (slots[s].path[0] && !strcmp(slots[s].path, path)) return slots[s].px ? 0 : -1;
+    icon_free(s);
+    snprintf(slots[s].path, sizeof(slots[s].path), "%s", path);   // remember misses too
     const char *dot = strrchr(path, '.');
     int is_pbp = dot && !strcasecmp(dot, ".PBP");
     if (!is_pbp && !(dot && !strcasecmp(dot, ".ISO"))) return -1;
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) return -2;
     unsigned int off = 0, size = 0;
-    int r = is_pbp ? pbp_find_icon(fd_read, &fd, &off, &size) : iso_find_icon(fd_read, &fd, &off, &size);
-    if (r < 0 || size == 0 || size > ICON_FILE_MAX) { sceIoClose(fd); return -3; }
+    int r = is_pbp ? pbp_find_entry(fd_read, &fd, kinds[s].pbp_entry, &off, &size)
+                   : iso_find_file(fd_read, &fd, kinds[s].iso_name, &off, &size);
+    if (r < 0 || size == 0 || size > kinds[s].max) { sceIoClose(fd); return -3; }
     unsigned char *png = malloc(size);
     if (!png) { sceIoClose(fd); return -4; }
     int n = fd_read(&fd, off, png, size);
     sceIoClose(fd);
     if (n != (int)size) { free(png); return -5; }
     int comp;
-    pixels = stbi_load_from_memory(png, size, &iw, &ih, &comp, 4);
+    slots[s].px = stbi_load_from_memory(png, size, &slots[s].w, &slots[s].h, &comp, 4);
     free(png);
-    if (!pixels) return -6;
-    return 0;
+    return slots[s].px ? 0 : -6;
 }
 
 // Mixes an RGBA pixel over the theme background (both 0xAABBGGRR).
@@ -66,25 +74,30 @@ static u32 over_bg(const unsigned char *p) {
     return 0xFF000000 | (b << 16) | (g << 8) | r;
 }
 
-void icon_draw(int x, int y, int half) {
+void icon_draw(int s, int x, int y, int w, int h) {
+    if (s < 0 || s >= PIC_SLOTS || w <= 0 || h <= 0) return;
     void *top; int stride, fmt;
     sceDisplayGetFrameBuf(&top, &stride, &fmt, PSP_DISPLAY_SETBUF_IMMEDIATE);
     if (!top || fmt != PSP_DISPLAY_PIXEL_FORMAT_8888) return;
     u32 *vram = (u32 *)((u32)top | 0x40000000);       // uncached
-    int step = half ? 2 : 1;
-    int w = ICON_W / step, h = ICON_H_PX / step;
+    const unsigned char *px = slots[s].px;
+    int iw = slots[s].w, ih = slots[s].h;
     for (int j = 0; j < h; j++) {
         if (y + j < 0 || y + j >= 272) continue;
         u32 *row = vram + (y + j) * stride + x;
         for (int i = 0; i < w; i++) {
             if (x + i < 0 || x + i >= 480) continue;
-            if (pixels) {
-                int sx = i * step * iw / ICON_W, sy = j * step * ih / ICON_H_PX;
-                row[i] = over_bg(pixels + (sy * iw + sx) * 4);
-            } else {                                   // no icon: an empty frame
+            if (px) {
+                int sx = i * iw / w, sy = j * ih / h;
+                row[i] = over_bg(px + (sy * iw + sx) * 4);
+            } else {
                 int edge = i == 0 || j == 0 || i == w - 1 || j == h - 1;
-                row[i] = edge ? (0xFF000000 | COL_LINE) : (0xFF000000 | COL_BG);
+                row[i] = 0xFF000000 | (edge ? COL_LINE : COL_BG);
             }
         }
     }
+}
+
+int icon_is(int s, const char *path) {
+    return s >= 0 && s < PIC_SLOTS && slots[s].path[0] && !strcmp(slots[s].path, path);
 }

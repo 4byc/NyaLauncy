@@ -18,9 +18,9 @@ enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game music", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game previews", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Musik game", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Preview game", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -37,7 +37,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "For testing new builds: shows Reload NyaLauncy in Power.",
         "Colors of every screen: Classic, Midnight, Sakura or Matrix.",
         "Nya's short animation when NyaLauncy starts. Any button skips it.",
-        "Play a game's own music when the cursor rests on it, like the XMB.",
+        "Picture and music of a game when the cursor rests on it, like the XMB.",
         "Back to the main menu.",
     },
     {
@@ -54,7 +54,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Untuk tes build baru: tampilkan Muat ulang NyaLauncy di Daya.",
         "Warna semua layar: Classic, Midnight, Sakura atau Matrix.",
         "Animasi singkat Nya saat NyaLauncy dibuka. Tombol apa saja melewatinya.",
-        "Putar musik game saat kursor berhenti di game itu, seperti di XMB.",
+        "Gambar dan musik game saat kursor berhenti di game itu, seperti di XMB.",
         "Kembali ke menu utama.",
     },
 };

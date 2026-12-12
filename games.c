@@ -29,6 +29,8 @@
 #define MAX_GAMES 256
 #define MAX_CATS  32
 #define LIST_ROWS (UI_LIST_ROWS - 2)    // rows 7..26, under the category line
+#define LIST_PIC_X (480 - 144 - 6)      // game picture right of the list
+#define LIST_PIC_Y (8 * (UI_ROW_CONTENT + 3))
 
 #include "games_int.h"
 #include "work.h"
@@ -425,7 +427,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
     int total_saves = 0;
     int n_saves = find_saves(g->id, saves, MAX_SAVES, &total_saves);
     int has_id = g->id[0] != 0;
-    icon_load(g->path);
+    if (g_preview) { icon_load(PIC_ICON0, g->path); icon_load(PIC_PIC1, g->path); }
     char version[16] = "";
     SceUID vfd = sceIoOpen(g->path, PSP_O_RDONLY, 0);
     if (vfd >= 0) {
@@ -546,7 +548,10 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             ui_item(list.sel == IT_RESCAN, "%s", L("Read all game titles again", "Baca ulang semua judul game"));
             ui_note(note);
             ui_footer(L("X choose   O back   L+R USB", "X pilih   O kembali   L+R USB"));
-            icon_draw(480 - 72 - 6, 8 * UI_ROW_CONTENT, 1);
+            if (g_preview) {
+                icon_draw(PIC_ICON0, 480 - 72 - 6, 8 * UI_ROW_CONTENT, 72, 40);
+                icon_draw(PIC_PIC1, 480 - 144 - 6, 8 * 17, 144, 82);
+            }
         }
         sceDisplayWaitVblankStart();
     }
@@ -598,6 +603,10 @@ void games_screen(void) {
                 if (rest < 0 || strcmp(cur, resting)) preview_stop();
                 snprintf(resting, sizeof(resting), "%s", cur);
                 rest = 0;
+            } else if (rest >= 0 && cur[0] && g_preview && rest == 15) {
+                icon_load(PIC_ICON0, cur);           // picture first, then the music
+                icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
+                rest++;
             } else if (rest >= 0 && cur[0] && ++rest >= 60) {
                 preview_play(cur);
                 rest = -1;                          // playing
@@ -696,9 +705,17 @@ void games_screen(void) {
                              "\nTip: folder di dalam ISO/ menjadi kategori.\n"));
                 }
             } else {
+                int width = g_preview ? 47 : UI_COLS - 1;  // room on the right for the picture
                 for (int i = list.top; i < view_count && i < list.top + LIST_ROWS; i++) {
                     const Game *g = &games[view[i]];
-                    ui_item(i == list.sel, "%s %s", g->fav ? "*" : g->recent >= 0 ? "+" : " ", g->name);
+                    char row[UI_COLS + 1];
+                    snprintf(row, sizeof(row), "%s %s", g->fav ? "*" : g->recent >= 0 ? "+" : " ", g->name);
+                    ui_item_at(0, UI_ROW_CONTENT + 2 + (i - list.top), width, i == list.sel, row);
+                }
+                if (g_preview) {                         // an old game's picture never shows
+                    const char *cur = games[view[list.sel]].path;
+                    if (!icon_is(PIC_ICON0, cur)) icon_free(PIC_ICON0);
+                    icon_draw(PIC_ICON0, LIST_PIC_X, LIST_PIC_Y, 144, 80);
                 }
                 draw_details(&games[view[list.sel]], note);
             }
