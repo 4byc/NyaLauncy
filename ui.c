@@ -33,10 +33,19 @@ static void normal(void) { ui_color(COL_TEXT, COL_BG); }
 // ---------- animated parts ----------
 static int frame = 0;
 
+// Nya's eyes in the header follow the PSP: happy while charging, sleepy
+// on a low battery, wide awake while linked to the PC.
+static const char *nya_eyes(void) {
+    if (usb_is_on()) return "O.O";
+    if (scePowerIsBatteryCharging()) return "^.^";
+    if (scePowerIsBatteryExist() && scePowerGetBatteryLifePercent() < 15) return "u.u";
+    return "o.o";
+}
+
 static void draw_eyes(int closed) {
     pspDebugScreenSetXY(2, 1);
     ui_color(COL_ACCENT, COL_BG);
-    printf(closed ? "-.-" : "o.o");
+    printf("%s", closed ? "-.-" : nya_eyes());
 }
 
 static void draw_status(void) {
@@ -77,6 +86,7 @@ static void tick(void) {
     if (frame % 60 == 0) {                       // clock, battery, USB timer every ~1 s
         draw_status();
         if (usb_is_on()) draw_usb_tag();
+        if (blink > 8) draw_eyes(0);              // mood may have changed
     }
     pspDebugScreenSetXY(x, y);
     normal();
@@ -217,7 +227,7 @@ void ui_header(const char *title) {
     ui_color(COL_TITLE, COL_BG);  printf("N y a L a u n c y");
 
     pspDebugScreenSetXY(0, 1);
-    ui_color(COL_ACCENT, COL_BG); printf("( o.o )  ");
+    ui_color(COL_ACCENT, COL_BG); printf("( %s )  ", nya_eyes());
     ui_color(COL_DIM, COL_BG);    printf("Compact Launcher for PSP Go   ");
     ui_color(COL_ACCENT2, COL_BG); printf(NYA_VERSION);
 
