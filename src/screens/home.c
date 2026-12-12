@@ -237,7 +237,7 @@ static void draw_nya(int t, int talking) {
     const int x = 4, y = 12;
     const char *eye = t % 16 == 15 ? "-" : "o";
     pspDebugScreenSetXY(x, y);
-    ui_color(COL_ACCENT, COL_BG);  printf(" /\_/\\");
+    ui_color(COL_ACCENT, COL_BG);  printf(" /\\_/\\");
     pspDebugScreenSetXY(x, y + 1);
     ui_color(COL_TEXT, COL_BG);    printf("( ");
     ui_color(COL_ACCENT2, COL_BG); printf("%s.%s", eye, eye);
