@@ -42,7 +42,25 @@ static int write_plain(const char *path, const void *data, int len) {
     return n == len ? 0 : -1;
 }
 
+// Flushes the storage that holds path, so a write survives a restart or
+// shutdown that follows soon after (ef0 keeps writes in a cache).
+static void sync_dev(const char *path) {
+    char dev[8];
+    const char *colon = strchr(path, ':');
+    if (!colon || colon - path > 5) return;
+    snprintf(dev, sizeof(dev), "%.*s", (int)(colon - path + 1), path);
+    sceIoSync(dev, 0);
+}
+
+static int write_safe(const char *path, const void *data, int len);
+
 int fs_write_safe(const char *path, const void *data, int len) {
+    int r = write_safe(path, data, len);
+    sync_dev(path);
+    return r;
+}
+
+static int write_safe(const char *path, const void *data, int len) {
     char tmp[256], bak[256];
     fs_with_ext(path, ".TMP", tmp, sizeof(tmp));
     fs_with_ext(path, ".BAK", bak, sizeof(bak));
