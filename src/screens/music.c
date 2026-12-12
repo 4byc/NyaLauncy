@@ -47,45 +47,52 @@ static void draw_list(const UiList *list, int playing) {
 
 static void fmt_time(char *out, int cap, int s) { snprintf(out, cap, "%d:%02d", s / 60, s % 60); }
 
-// Title, folder, state: redrawn when the track changes or is paused.
+// Title, artist, album, state and what plays next: redrawn when the track
+// changes or is paused. Songs without tags use the file and folder name.
+static void put(int row, u32 col, const char *s) {
+    pspDebugScreenSetXY(NP_C, row);
+    ui_color(col, COL_BG);
+    printf("%-*.*s", NP_W, NP_W, s);
+}
+
 static void draw_now(int playing) {
-    for (int r = 5; r < 12; r++) { pspDebugScreenSetXY(NP_C, r); printf("%-*s", NP_W, ""); }
-    pspDebugScreenSetXY(NP_C, 6);
+    for (int r = 5; r < 12; r++) put(r, COL_TEXT, "");
+    put(26, COL_TEXT, "");
     if (playing < 0) {
-        ui_color(COL_DIM, COL_BG);
-        printf("%-*.*s", NP_W, NP_W, L("Nothing playing.", "Tidak ada lagu."));
-        pspDebugScreenSetXY(NP_C, 8);
-        printf("%-*.*s", NP_W, NP_W, L("X plays the selected song.", "X memutar lagu terpilih."));
+        put(6, COL_DIM, L("Nothing playing.", "Tidak ada lagu."));
+        put(8, COL_DIM, L("X plays the selected song.", "X memutar lagu terpilih."));
         int stage, err = player_error(&stage);
         if (err) {
-            pspDebugScreenSetXY(NP_C, 10);
-            ui_color(COL_BAD, COL_BG);
-            printf(L("Could not play (step %d,", "Gagal diputar (langkah %d,"), stage);
-            pspDebugScreenSetXY(NP_C, 11);
-            printf("code 0x%08X)", err);
+            char a[40], b[40];
+            snprintf(a, sizeof(a), L("Could not play (step %d,", "Gagal diputar (langkah %d,"), stage);
+            snprintf(b, sizeof(b), "code 0x%08X)", err);
+            put(10, COL_BAD, a);
+            put(11, COL_BAD, b);
         }
     } else {
-        char title[64];
-        player_title(playing, title, sizeof(title));
-        ui_color(COL_ACCENT2, COL_BG);
-        printf("%-*.*s", NP_W, NP_W, title);
-        if ((int)strlen(title) > NP_W) { pspDebugScreenSetXY(NP_C, 7); printf("%-*.*s", NP_W, NP_W, title + NP_W); }
-        // the folder it is in, and which storage
+        const Id3Info *m = player_meta();
+        char title[64], folder[64];
+        if (m->title[0]) snprintf(title, sizeof(title), "%s", m->title);
+        else player_title(playing, title, sizeof(title));
         const char *p = player_path(playing);
-        char folder[64];
-        snprintf(folder, sizeof(folder), "%s", p + 11);        // after "ef0:/MUSIC/"
+        snprintf(folder, sizeof(folder), "%s", p + 11);         // after "ef0:/MUSIC/"
         char *slash = strrchr(folder, '/');
         if (slash) *slash = '\0'; else folder[0] = '\0';
-        pspDebugScreenSetXY(NP_C, 9);
-        ui_color(COL_DIM, COL_BG);
-        printf("%-*.*s", NP_W, NP_W, folder[0] ? folder : (!strncmp(p, "ef0", 3) ? L("Internal", "Internal") : "Memory Stick"));
-        pspDebugScreenSetXY(NP_C, 10);
-        ui_color(player_paused() ? COL_WARN : COL_GOOD, COL_BG);
-        printf("%-*s", NP_W, player_paused() ? L("Paused", "Dijeda") : L("Playing", "Memutar"));
+        put(5, COL_ACCENT2, title);
+        if ((int)strlen(title) > NP_W) put(6, COL_ACCENT2, title + NP_W);
+        put(7, COL_TEXT, m->artist[0] ? m->artist : "");
+        put(8, COL_DIM, m->album[0] ? m->album : folder[0] ? folder
+                       : !strncmp(p, "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
+        put(10, player_paused() ? COL_WARN : COL_GOOD, player_paused() ? L("Paused", "Dijeda") : L("Playing", "Memutar"));
+        int next = player_upcoming();
+        if (next >= 0) {
+            char t[48], row[64];
+            player_title(next, t, sizeof(t));
+            snprintf(row, sizeof(row), L("Next: %s", "Lalu: %s"), t);
+            put(26, COL_DIM, row);
+        }
     }
-    pspDebugScreenSetXY(NP_C, 25);
-    ui_color(COL_DIM, COL_BG);
-    printf("%-*.*s", NP_W, NP_W, mode_name(player_mode()));
+    put(25, COL_DIM, mode_name(player_mode()));
 }
 
 // Visualizer, progress bar and time: every few frames.

@@ -13,6 +13,10 @@
 #include <stdio.h>
 #include <malloc.h>
 #include "player.h"
+#include "id3_core.h"
+
+static Id3Info meta;                    // tags of the playing song
+static volatile int upcoming = -1;      // the song after this one (chosen early, so shuffle can show it)
 
 #define MAX_TRACKS 256
 #define PATH_LEN   160
@@ -104,12 +108,15 @@ static int fill(SceUID fd, int h) {
     return sceMp3NotifyAddStreamData(h, n);
 }
 
-// Skips an ID3v2 tag at the start, so the decoder starts on audio.
-static int id3_size(SceUID fd) {
-    unsigned char h[10];
+// Reads the ID3v2 tag (title, artist, album) and returns where the audio
+// starts, so the decoder skips the tag.
+static int read_tag(SceUID fd) {
+    static unsigned char head[8192];
     sceIoLseek32(fd, 0, PSP_SEEK_SET);
-    if (sceIoRead(fd, h, 10) != 10 || memcmp(h, "ID3", 3)) return 0;
-    return 10 + ((h[6] & 0x7F) << 21 | (h[7] & 0x7F) << 14 | (h[8] & 0x7F) << 7 | (h[9] & 0x7F));
+    int n = sceIoRead(fd, head, sizeof(head));
+    if (n <= 0) { memset(&meta, 0, sizeof(meta)); return 0; }
+    id3_parse(head, n, &meta);
+    return id3_size(head, n);
 }
 
 static void update_levels(const short *pcm, int samples, int ch) {
@@ -132,7 +139,7 @@ static int play_one(const char *path) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) { log_fail(path, 1, fd); return -1; }
     int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
-    int start = id3_size(fd);
+    int start = read_tag(fd);
     static unsigned char mp3buf[MP3_BUF] __attribute__((aligned(64)));
     static unsigned char pcmbuf[PCM_BUF] __attribute__((aligned(64)));
     SceMp3InitArg arg = { start, size, mp3buf, sizeof(mp3buf), pcmbuf, sizeof(pcmbuf) };
@@ -171,8 +178,11 @@ static int play_one(const char *path) {
                 int n = bytes / (2 * ch);
                 while ((phase >> 16) < (unsigned int)n) {
                     int i = phase >> 16;
-                    out[filled * 2]     = pcm[i * ch];
-                    out[filled * 2 + 1] = pcm[i * ch + (ch > 1)];
+                    int j = i + 1 < n ? i + 1 : i, f = phase & 0xFFFF;     // blend two samples
+                    for (int c = 0; c < 2; c++) {
+                        int a = pcm[i * ch + (c && ch > 1)], b = pcm[j * ch + (c && ch > 1)];
+                        out[filled * 2 + c] = (short)(a + (((b - a) * f) >> 16));
+                    }
                     phase += step;
                     if (++filled == OUT_N) {
                         update_levels(out, OUT_N, 2);
@@ -217,12 +227,13 @@ static int thread_main(SceSize args, void *argp) {
     int fails = 0;
     while (!quit_flag && cur >= 0) {
         pos_sec = 0; dur_sec = 0;
+        upcoming = next_index(cur, 1);
         int ended = play_one(tracks[cur]);
         if (ended < 0 && request < 0 && !quit_flag && ++fails >= 3) break;   // something is wrong: do not race through the list
         if (ended > 0) fails = 0;
         if (quit_flag) break;
         if (request >= 0) { cur = request; request = -1; paused = 0; continue; }
-        if (ended) cur = mode == PLAYER_REPEAT_ONE ? cur : next_index(cur, 1);
+        if (ended) cur = mode == PLAYER_REPEAT_ONE ? cur : upcoming;
     }
     cur = -1;
     return 0;
@@ -256,7 +267,7 @@ int player_play(int i) {
 
 void player_skip(int forward) {
     if (cur < 0) return;
-    int n = next_index(cur, forward);
+    int n = forward && upcoming >= 0 && mode != PLAYER_REPEAT_ONE ? upcoming : next_index(cur, forward);
     if (n < 0) n = 0;
     player_play(n);
 }
@@ -269,4 +280,6 @@ void player_time(int *pos, int *dur) { *pos = pos_sec; *dur = dur_sec; }
 int  player_mode(void) { return mode; }
 void player_set_mode(int m) { mode = m % PLAYER_MODES; }
 int  player_error(int *stage) { *stage = last_stage; return last_err; }
+const Id3Info *player_meta(void) { return &meta; }
+int  player_upcoming(void) { return player_current() >= 0 ? (mode == PLAYER_REPEAT_ONE ? cur : upcoming) : -1; }
 int  player_level(int band) { return band >= 0 && band < PLAYER_BANDS ? levels[band] : 0; }

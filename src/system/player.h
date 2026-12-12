@@ -22,5 +22,9 @@ void player_time(int *pos, int *dur);   // seconds; dur is estimated from the bi
 int  player_mode(void);
 void player_set_mode(int m);
 int  player_error(int *stage);      // why the last track failed (0 = fine), also in MUSIC.LOG
+// Tags of the playing song (empty strings if it has none).
+#include "id3_core.h"
+const Id3Info *player_meta(void);
+int  player_upcoming(void);        // the song that plays next, -1 if none
 int  player_level(int band);        // 0..255, loudness for the visualizer
 #endif

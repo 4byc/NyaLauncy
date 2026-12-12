@@ -231,6 +231,24 @@ static void draw_clock_note(void) {
 
 // The status row shows, in order of importance: safe mode, a clock reset,
 // or the rotating tip.
+// Nya sits under the menu: blinks, swishes her tail, and her mouth moves
+// while one of her remarks is on the status row.
+static void draw_nya(int t, int talking) {
+    const int x = 4, y = 12;
+    const char *eye = t % 16 == 15 ? "-" : "o";
+    pspDebugScreenSetXY(x, y);
+    ui_color(COL_ACCENT, COL_BG);  printf(" /\_/\\");
+    pspDebugScreenSetXY(x, y + 1);
+    ui_color(COL_TEXT, COL_BG);    printf("( ");
+    ui_color(COL_ACCENT2, COL_BG); printf("%s.%s", eye, eye);
+    ui_color(COL_TEXT, COL_BG);    printf(" )");
+    pspDebugScreenSetXY(x, y + 2);
+    printf(" > ");
+    ui_color(COL_ACCENT, COL_BG);  printf("%c", talking && t % 2 ? 'o' : '^');
+    ui_color(COL_TEXT, COL_BG);    printf(" < ");
+    ui_color(COL_DIM, COL_BG);     printf(t / 2 % 2 ? "~ " : " ~");
+}
+
 static void draw_status(int safe_mode, int tip) {
     if (safe_mode) draw_safe_note();
     else if (!ui_clock_ok()) draw_clock_note();
@@ -324,6 +342,7 @@ void home_screen(int safe_mode) {
             ui_no_frame();
             draw_panel();
             draw_continue();
+            draw_nya(frames / 15, tip % 2);
             draw_menu(list.sel);
             draw_status(safe_mode, tip);
             ui_footer(L("X open   /\\ Settings   START Power",
@@ -334,6 +353,7 @@ void home_screen(int safe_mode) {
             draw_menu(list.sel);    // only the menu and description change
         }
         ++frames;
+        if (frames % 15 == 0) draw_nya(frames / 15, tip % 2);
 
         if (frames >= 300) {        // next tip every ~5 s
             frames = 0;

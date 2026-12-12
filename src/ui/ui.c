@@ -134,7 +134,8 @@ static void draw_music_tag(void) {
     pspDebugScreenSetXY(COLS - 1 - w - (usb_is_on() ? 16 : 0), 1);
     if (cur < 0) { ui_color(COL_DIM, COL_BG); printf("%*s", w, ""); shown = 0; return; }
     char title[48], buf[48];
-    player_title(cur, title, sizeof(title));
+    if (player_meta()->title[0]) snprintf(title, sizeof(title), "%s", player_meta()->title);
+    else player_title(cur, title, sizeof(title));
     snprintf(buf, sizeof(buf), "%s %s", player_paused() ? "||" : "~", title);
     ui_color(COL_DIM, COL_BG);
     printf("%*.*s", w, w, buf);
