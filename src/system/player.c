@@ -89,14 +89,18 @@ static void log_fail(const char *path, int stage, int code) {
     sceIoClose(fd);
 }
 
+// Loads the MP3 codec. A failure is logged with its code and tried again
+// next time (it is not remembered).
 static int load_modules(void) {
-    if (ready < 0) {
-        int a = sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
-        int b = sceUtilityLoadModule(PSP_MODULE_AV_MP3);
-        ready = (a >= 0 || a == (int)0x80020139) && (b >= 0 || b == (int)0x80020139)
-                && sceMp3InitResource() >= 0;
-    }
-    return ready;
+    if (ready > 0) return 1;
+    int a = sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
+    if (a < 0 && a != (int)0x80020139 && a != (int)0x80111102) { log_fail("AVCODEC module", 8, a); return 0; }
+    int b = sceUtilityLoadModule(PSP_MODULE_AV_MP3);
+    if (b < 0 && b != (int)0x80020139 && b != (int)0x80111102) { log_fail("MP3 module", 9, b); return 0; }
+    int c = sceMp3InitResource();
+    if (c < 0) { log_fail("sceMp3InitResource", 10, c); return 0; }
+    ready = 1;
+    return 1;
 }
 
 static int fill(SceUID fd, int h) {
@@ -260,7 +264,7 @@ int player_play(int i) {
     quit_flag = 0; request = -1; paused = 0; cur = i;
     srand(sceKernelGetSystemTimeLow());
     thread = sceKernelCreateThread("nya_music", thread_main, 0x12, 0x8000, 0, NULL);
-    if (thread < 0) { cur = -1; return -3; }
+    if (thread < 0) { log_fail("music thread", 11, thread); cur = -1; return -3; }
     sceKernelStartThread(thread, 0, NULL);
     return 0;
 }

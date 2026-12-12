@@ -32,8 +32,9 @@ static int load_modules(void) {
     if (modules_ok < 0) {
         int a = sceUtilityLoadModule(PSP_MODULE_AV_AVCODEC);
         int b = sceUtilityLoadModule(PSP_MODULE_AV_ATRAC3PLUS);
-        // 0x80020139: already loaded, which is fine
-        modules_ok = (a >= 0 || a == (int)0x80020139) && (b >= 0 || b == (int)0x80020139);
+        // 0x80020139 / 0x80111102: already loaded (e.g. by the music player), which is fine
+        modules_ok = (a >= 0 || a == (int)0x80020139 || a == (int)0x80111102) &&
+                     (b >= 0 || b == (int)0x80020139 || b == (int)0x80111102);
     }
     return modules_ok;
 }
