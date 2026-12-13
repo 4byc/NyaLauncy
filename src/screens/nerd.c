@@ -64,8 +64,8 @@ static void draw_clock(const ScePspDateTime *t, int colon_on) {
 // 60 fps. Only the hands are redrawn: last frame's hands are painted over in
 // the background color first.
 #define AC_X 240                        // analog clock, centered
-#define AC_Y 62
-#define AC_R 40
+#define AC_Y 58
+#define AC_R 36
 static float hand_ang[3] = { -1, -1, -1 };      // hour, minute, second (radians)
 
 static void px_line(float ang, int from, int to, int thick, u32 col) {
@@ -95,7 +95,7 @@ static void analog_hands(const ScePspDateTime *t) {
         sec * PI / 30,
     };
     if (g_motion) ang[2] = t->second * PI / 30;      // Reduce motion: ticks once a second
-    static const int len[3] = { 18, 26, 30 }, thick[3] = { 3, 2, 1 };
+    static const int len[3] = { 16, 23, 27 }, thick[3] = { 3, 2, 1 };
     for (int i = 0; i < 3; i++)
         if (hand_ang[i] >= 0) px_line(hand_ang[i], 0, len[i], thick[i], COL_BG);
     u32 col[3] = { COL_TEXT, COL_ACCENT2, COL_ACCENT };
@@ -251,11 +251,11 @@ static void draw_nya(int sec) {
 // While a song plays (or is paused), the lower half shows a vinyl record
 // with the song's cover as its label, like a music app, instead of the
 // dream bubble and big Nya.
-#define DISC_X 100
-#define DISC_Y 186
-#define DISC_R 62
-#define MP_COL 28                       // text column of the panel
-#define MP_W   38
+#define DISC_X 108
+#define DISC_Y 190
+#define DISC_R 56
+#define MP_COL 30                       // text column of the panel
+#define MP_W   34
 
 static int   music_view = 0, music_track = -1;
 static float disc_angle = 0;
@@ -272,15 +272,15 @@ static void draw_music(int sec) {
     char title[64], buf[64];
     if (m->title[0]) snprintf(title, sizeof(title), "%s", m->title);
     else player_title(cur, title, sizeof(title));
-    mp_line(16, COL_DIM, player_paused() ? L("PAUSED", "DIJEDA") : L("NOW PLAYING", "SEDANG DIPUTAR"));
-    mp_line(18, COL_ACCENT2, title);
+    mp_line(17, COL_DIM, player_paused() ? L("PAUSED", "DIJEDA") : L("NOW PLAYING", "SEDANG DIPUTAR"));
+    mp_line(19, COL_ACCENT2, title);
     mp_line(20, COL_TEXT, m->artist[0] ? m->artist : "");
     mp_line(21, COL_DIM, m->album[0] ? m->album : "");
 
     // progress bar in pixels, with a dot at the current spot
     int pos = 0, dur = 0;
     player_time(&pos, &dur);
-    int x0 = MP_COL * UI_CELL_W, w = (MP_W - 2) * UI_CELL_W, y = 23 * UI_CELL_H + 3;
+    int x0 = MP_COL * UI_CELL_W, w = (MP_W - 2) * UI_CELL_W, y = 24 * UI_CELL_H + 3;
     int fill = dur > 0 ? (pos >= dur ? w : w * pos / dur) : 0;
     ui_px_rect(x0, y - 3, w + 4, 8, COL_BG);
     ui_px_rect(x0, y, w, 2, COL_LINE);
@@ -288,18 +288,19 @@ static void draw_music(int sec) {
     ui_px_rect(x0 + fill - 2 < x0 ? x0 : x0 + fill - 2, y - 2, 5, 6, COL_ACCENT2);
     snprintf(buf, sizeof(buf), "%d:%02d%*s%d:%02d", pos / 60, pos % 60,
              MP_W - 2 - 9, "", dur / 60, dur % 60);
-    mp_line(24, COL_DIM, buf);
+    mp_line(25, COL_DIM, buf);
 
     static const char *mode[PLAYER_MODES] = { "Play through", "Repeat all", "Repeat one", "Shuffle" };
     int md = player_mode();
-    mp_line(26, COL_DIM, md >= 0 && md < PLAYER_MODES ? mode[md] : "");
+    pspDebugScreenSetXY(MP_COL, 27); ui_color(COL_DIM, COL_BG);
+    printf("%-18s", md >= 0 && md < PLAYER_MODES ? mode[md] : "");
 
     // Nya listening, with headphones and notes floating up
     const char *notes[4] = { "  ~   ~  ", " ~   ~   ", "~   ~   ~", "  ~   ~  " };
-    pspDebugScreenSetXY(52, 27); ui_color(COL_ACCENT2, COL_BG); printf("%s", player_paused() ? "         " : notes[sec % 4]);
-    pspDebugScreenSetXY(52, 28); ui_color(COL_ACCENT, COL_BG);  printf("  /\\_/\\  ");
-    pspDebugScreenSetXY(52, 29); ui_color(COL_ACCENT, COL_BG);  printf(player_paused() ? "d( -.- )b" : (sec % 2 ? "d( ^w^ )b" : "d( ^o^ )b"));
-    pspDebugScreenSetXY(52, 30); ui_color(COL_TEXT, COL_BG);    printf(" (_u_u_) ");
+    pspDebugScreenSetXY(55, 26); ui_color(COL_ACCENT2, COL_BG); printf("%s", player_paused() ? "         " : notes[sec % 4]);
+    pspDebugScreenSetXY(55, 27); ui_color(COL_ACCENT, COL_BG);  printf("  /\\_/\\  ");
+    pspDebugScreenSetXY(55, 28); ui_color(COL_ACCENT, COL_BG);  printf(player_paused() ? "d( -.- )b" : (sec % 2 ? "d( ^w^ )b" : "d( ^o^ )b"));
+    pspDebugScreenSetXY(55, 29); ui_color(COL_TEXT, COL_BG);    printf(" (_u_u_) ");
 }
 
 static void clear_lower(void) { ui_px_rect(0, 14 * UI_CELL_H, 480, 18 * UI_CELL_H, COL_BG); }
