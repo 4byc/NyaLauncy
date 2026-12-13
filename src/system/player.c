@@ -191,7 +191,10 @@ static int play_one(const char *path) {
         static short out[OUT_N * 2] __attribute__((aligned(64)));
         int filled = 0;
         unsigned int step = rate > 0 ? (unsigned int)(((unsigned long long)rate << 16) / 44100) : 65536;
-        unsigned int phase = 0;                       // 16.16 position in the decoded frame
+        enum { MAX_FRAME = 1152 };                    // samples in an MP3 frame
+        static short hist[(MAX_FRAME + 3) * 2];       // 3 earlier samples + this frame, stereo
+        memset(hist, 0, sizeof(hist));
+        unsigned int phase = 3u << 16;                // 16.16 position in hist
         int och = sceAudioChReserve(PSP_AUDIO_NEXT_CHANNEL, OUT_N, PSP_AUDIO_FORMAT_STEREO);
         if (och < 0) log_fail(path, 5, och);
         else {
@@ -206,12 +209,25 @@ static int play_one(const char *path) {
                 }
                 frames++;
                 int n = bytes / (2 * ch);
-                while ((phase >> 16) < (unsigned int)n) {
+                if (n > MAX_FRAME) n = MAX_FRAME;
+                // The frame goes after the last 3 samples of the one before,
+                // so the curve runs smoothly across frames. (The old code
+                // held the last sample at every frame end: a small step
+                // 38 times a second, heard as a faint buzz on 48 kHz songs.)
+                for (int k = 0; k < n; k++) {
+                    hist[(k + 3) * 2]     = pcm[k * ch];
+                    hist[(k + 3) * 2 + 1] = pcm[k * ch + (ch > 1)];
+                }
+                int total = n + 3;
+                while ((int)(phase >> 16) + 2 < total) {
                     int i = phase >> 16;
-                    int j = i + 1 < n ? i + 1 : i, f = phase & 0xFFFF;     // blend two samples
-                    for (int c = 0; c < 2; c++) {
-                        int a = pcm[i * ch + (c && ch > 1)], b = pcm[j * ch + (c && ch > 1)];
-                        out[filled * 2 + c] = (short)(a + (((b - a) * f) >> 16));
+                    float t = (phase & 0xFFFF) / 65536.0f;
+                    for (int c = 0; c < 2; c++) {             // 4-point (Catmull-Rom) curve
+                        float y0 = hist[(i - 1) * 2 + c], y1 = hist[i * 2 + c];
+                        float y2 = hist[(i + 1) * 2 + c], y3 = hist[(i + 2) * 2 + c];
+                        float v = y1 + 0.5f * t * (y2 - y0 + t * (2 * y0 - 5 * y1 + 4 * y2 - y3
+                                                    + t * (3 * (y1 - y2) + y3 - y0)));
+                        out[filled * 2 + c] = (short)(v > 32767 ? 32767 : v < -32768 ? -32768 : v);
                     }
                     phase += step;
                     if (++filled == OUT_N) {
@@ -221,6 +237,7 @@ static int play_one(const char *path) {
                         if (quit_flag || request >= 0) break;
                     }
                 }
+                memmove(hist, hist + n * 2, 3 * 2 * sizeof(short));    // keep the last 3
                 phase -= (unsigned int)n << 16;
                 pos_sec = sceMp3GetSumDecodedSample(h) / (rate > 0 ? rate : 44100);
             }
