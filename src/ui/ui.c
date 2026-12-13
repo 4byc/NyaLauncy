@@ -230,6 +230,27 @@ unsigned int ui_read_pressed(void) {
         pressed &= ~SHOT_KEYS;
     }
 
+    // The analog stick moves like the D-pad: one step on a push, then
+    // repeated steps, faster the further it is pushed (lists scroll quickly
+    // at full tilt). The stronger axis wins; the middle is a dead zone.
+    static int stick_dir = 0, stick_wait = 0;
+    int dx = (int)pad.Lx - 128, dy = (int)pad.Ly - 128;
+    int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    int tilt = ax > ay ? ax : ay, dir = 0;
+    if (tilt > 50)
+        dir = ax > ay ? (dx > 0 ? PSP_CTRL_RIGHT : PSP_CTRL_LEFT)
+                      : (dy > 0 ? PSP_CTRL_DOWN : PSP_CTRL_UP);
+    if (!dir || (pad.Buttons & USB_COMBO) == USB_COMBO) {
+        stick_dir = 0;
+    } else if (dir != stick_dir) {
+        stick_dir = dir;
+        stick_wait = 18;                                    // pause before repeating
+        pressed |= dir;
+    } else if (--stick_wait <= 0) {
+        stick_wait = 2 + (127 - (tilt > 127 ? 127 : tilt)) / 8;   // ~2..11 frames
+        pressed |= dir;
+    }
+
     // Confirm and back sounds for every screen. A sound from ui_note() or a
     // cursor move later in the same frame replaces these.
     if (pressed & PSP_CTRL_CROSS)       sound_play(SND_OK);
@@ -246,7 +267,7 @@ unsigned int ui_read_pressed(void) {
         select_frames = 0;
     }
     int idle_limit = idle_frames();
-    if ((pad.Buttons & 0xFFFF) || idle_limit == 0) idle_count = 0;
+    if ((pad.Buttons & 0xFFFF) || stick_dir || idle_limit == 0) idle_count = 0;
     else if (++idle_count >= idle_limit) open_nerd = 1;
 
     if (open_nerd && !in_nerd) {
