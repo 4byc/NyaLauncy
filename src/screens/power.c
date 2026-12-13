@@ -97,6 +97,7 @@ static const char *item_name(int i) {
 
 static void run(int item) {
     usb_disable();
+    player_stop();                  // a playing song can stall leaving NyaLauncy
     switch (item) {
     case PW_RELOAD:
         ui_header(L("Power", "Daya"));
