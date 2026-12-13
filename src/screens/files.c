@@ -71,10 +71,20 @@ static int ieq_prefix(const char *s, const char *prefix) {
     return !strncasecmp(s, prefix, strlen(prefix));
 }
 
+// A protected folder the user unlocked (after a warning). It stays unlocked
+// until it is locked again or Files is closed.
+static char unlocked[PATH_LEN];
+
+static int under(const char *p, const char *dir) {
+    size_t n = strlen(dir);
+    return n && !strncasecmp(p, dir, n) && (p[n] == '\0' || p[n] == '/');
+}
+
 // Paths that must never be deleted or moved.
 static int is_protected(const char *p) {
     const char *s = strchr(p, '/');
-    if (!s || !s[1]) return 1;                                // a storage root
+    if (!s || !s[1]) return 1;                                // a storage root: always
+    if (under(p, unlocked)) return 0;
     s++;
     if (ieq_prefix(s, "PSP") && (s[3] == '\0' || (s[3] == '/' && !strchr(s + 4, '/'))))
         return 1;                                             // PSP and PSP/<system folder>
@@ -255,11 +265,40 @@ static UiNote delete_entry(const Entry *e) {
     return work_done(note_result(fs_delete_tree(e->path, progress), L("Deleted.", "Dihapus.")));
 }
 
+// Unlocks a protected folder after a clear warning. Returns 1 if confirmed.
+static int confirm_unlock(const Entry *e) {
+    ui_header(L("Unlock", "Buka kunci"));
+    ui_color(COL_TEXT, COL_BG);
+    printf(L(" Unlock this protected folder?\n\n", " Buka kunci folder yang dilindungi ini?\n\n"));
+    ui_color(COL_ACCENT2, COL_BG);
+    printf("   %.60s\n", e->title[0] ? e->title : e->name);
+    ui_color(COL_DIM, COL_BG);
+    printf("   %.60s\n\n", e->path);
+    ui_color(COL_TEXT, COL_BG);
+    printf(L(" It can then be moved or deleted. Deleting the ARK folder\n"
+             " or NyaLauncy that is in use can stop the PSP from booting\n"
+             " into them. It locks again when you leave Files.\n",
+             " Folder ini lalu bisa dipindah atau dihapus. Menghapus folder\n"
+             " ARK atau NyaLauncy yang sedang dipakai bisa membuat PSP\n"
+             " gagal boot ke sana. Terkunci lagi saat keluar dari Files.\n"));
+    ui_note(NOTE(NOTE_WARN, L("Only unlock a copy you are sure about.",
+                              "Buka kunci hanya untuk salinan yang kamu yakin.")));
+    ui_footer(L("X unlock   O cancel", "X buka kunci   O batal"));
+    while (1) {
+        unsigned int p = ui_read_pressed();
+        if (p & PSP_CTRL_CROSS) return 1;
+        if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return 0;
+        sceDisplayWaitVblankStart();
+    }
+}
+
 // ---------- actions menu ----------
-enum { ACT_COPY, ACT_CUT, ACT_PASTE, ACT_DELETE, ACT_SAVE_COPY, ACT_CANCEL };
+enum { ACT_COPY, ACT_CUT, ACT_PASTE, ACT_DELETE, ACT_SAVE_COPY, ACT_UNLOCK, ACT_LOCK, ACT_CANCEL };
 
 static int pick_action(const Entry *e) {
-    int acts[6], n = 0;
+    int acts[8], n = 0;
+    if (e && under(e->path, unlocked)) acts[n++] = ACT_LOCK;
+    else if (e && is_protected(e->path) && strchr(e->path, '/')[1]) acts[n++] = ACT_UNLOCK;
     if (tab == TAB_SAVE) {
         if (e && ms_available()) acts[n++] = ACT_SAVE_COPY;
         if (e) acts[n++] = ACT_DELETE;
@@ -292,6 +331,8 @@ static int pick_action(const Entry *e) {
                 case ACT_DELETE:    label = L("Delete", "Hapus"); break;
                 case ACT_SAVE_COPY: label = e && e->internal ? L("Copy to Memory Stick", "Salin ke Memory Stick")
                                                             : L("Copy to internal storage", "Salin ke memori internal"); break;
+                case ACT_UNLOCK:    label = L("Unlock (allow move/delete)", "Buka kunci (boleh pindah/hapus)"); break;
+                case ACT_LOCK:      label = L("Lock again", "Kunci lagi"); break;
                 case ACT_CANCEL:    label = L("Cancel", "Batal"); break;
                 }
                 ui_item(i == list.sel, "%s", label);
@@ -319,6 +360,13 @@ static UiNote run_action(int act, Entry *e) {
     case ACT_PASTE:     return paste_here();
     case ACT_DELETE:    return delete_entry(e);
     case ACT_SAVE_COPY: return copy_save(e);
+    case ACT_UNLOCK:
+        if (!confirm_unlock(e)) return NO_NOTE;
+        snprintf(unlocked, sizeof(unlocked), "%s", e->path);
+        return NOTE(NOTE_WARN, L("Unlocked until you leave Files.", "Terbuka sampai keluar dari Files."));
+    case ACT_LOCK:
+        unlocked[0] = '\0';
+        return NOTE(NOTE_OK, L("Locked again.", "Terkunci lagi."));
     }
     return NO_NOTE;
 }
@@ -402,6 +450,7 @@ static void draw(UiList *list, UiNote note) {
 void files_screen(void) {
     UiList list = { 0, 0 };
     UiNote note = NO_NOTE;
+    unlocked[0] = '\0';                // every visit starts locked
     if (tab == TAB_MS && !ms_available()) set_tab(TAB_INT);
     rescan();
     int dirty = 1;
