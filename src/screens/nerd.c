@@ -274,8 +274,8 @@ static void draw_music(int sec) {
     else player_title(cur, title, sizeof(title));
     mp_line(16, COL_DIM, player_paused() ? L("PAUSED", "DIJEDA") : L("NOW PLAYING", "SEDANG DIPUTAR"));
     mp_line(18, COL_ACCENT2, title);
-    mp_line(19, COL_TEXT, m->artist[0] ? m->artist : "");
-    mp_line(20, COL_DIM, m->album[0] ? m->album : "");
+    mp_line(20, COL_TEXT, m->artist[0] ? m->artist : "");
+    mp_line(21, COL_DIM, m->album[0] ? m->album : "");
 
     // progress bar in pixels, with a dot at the current spot
     int pos = 0, dur = 0;

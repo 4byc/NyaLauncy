@@ -48,7 +48,31 @@ static void plain_label(void) {
         }
 }
 
-// Reads the cover of an MP3 into art[]. Returns 1 if it has one.
+// Decodes a JPEG/PNG in memory and box-averages it down to ART x ART
+// (covers are often 500x500 or more). Returns 1 if it worked.
+static int scale_in(const unsigned char *data, int len) {
+    int w, h;
+    unsigned char *px = icon_decode(data, len, &w, &h);
+    if (!px || w <= 0 || h <= 0) { icon_image_free(px); return 0; }
+    for (int y = 0; y < ART; y++)
+        for (int x = 0; x < ART; x++) {
+            int x0 = x * w / ART, x1 = (x + 1) * w / ART;
+            int y0 = y * h / ART, y1 = (y + 1) * h / ART;
+            if (x1 <= x0) x1 = x0 + 1;
+            if (y1 <= y0) y1 = y0 + 1;
+            int sr = 0, sg = 0, sb = 0, n = 0;
+            for (int j = y0; j < y1; j += 2)
+                for (int i = x0; i < x1; i += 2) {
+                    const unsigned char *p = px + (j * w + i) * 4;
+                    sr += p[0]; sg += p[1]; sb += p[2]; n++;
+                }
+            art[y * ART + x] = rgb(sr / n, sg / n, sb / n);
+        }
+    icon_image_free(px);
+    return 1;
+}
+
+// Reads the cover inside an MP3 (ID3 picture) into art[]. 1 if it has one.
 static int read_cover(const char *path) {
     SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
     if (fd < 0) return 0;
@@ -61,29 +85,8 @@ static int read_cover(const char *path) {
             if (tag) {
                 sceIoLseek32(fd, 0, PSP_SEEK_SET);
                 unsigned int off, len;
-                if (sceIoRead(fd, tag, size) == size && id3_picture(tag, size, &off, &len) == 0) {
-                    int w, h;
-                    unsigned char *px = icon_decode(tag + off, len, &w, &h);
-                    if (px && w > 0 && h > 0) {
-                        // box-average down to ART x ART (covers are often 500x500+)
-                        for (int y = 0; y < ART; y++)
-                            for (int x = 0; x < ART; x++) {
-                                int x0 = x * w / ART, x1 = (x + 1) * w / ART;
-                                int y0 = y * h / ART, y1 = (y + 1) * h / ART;
-                                if (x1 <= x0) x1 = x0 + 1;
-                                if (y1 <= y0) y1 = y0 + 1;
-                                int sr = 0, sg = 0, sb = 0, n = 0;
-                                for (int j = y0; j < y1; j += 2)
-                                    for (int i = x0; i < x1; i += 2) {
-                                        const unsigned char *p = px + (j * w + i) * 4;
-                                        sr += p[0]; sg += p[1]; sb += p[2]; n++;
-                                    }
-                                art[y * ART + x] = rgb(sr / n, sg / n, sb / n);
-                            }
-                        ok = 1;
-                    }
-                    icon_image_free(px);
-                }
+                if (sceIoRead(fd, tag, size) == size && id3_picture(tag, size, &off, &len) == 0)
+                    ok = scale_in(tag + off, len);
                 free(tag);
             }
         }
@@ -92,11 +95,49 @@ static int read_cover(const char *path) {
     return ok;
 }
 
+// Decodes a whole picture file into art[]. Returns 1 if it worked.
+static int read_image(const char *file) {
+    SceUID fd = sceIoOpen(file, PSP_O_RDONLY, 0);
+    if (fd < 0) return 0;
+    int size = sceIoLseek32(fd, 0, PSP_SEEK_END), ok = 0;
+    if (size > 0 && size <= TAG_MAX) {
+        unsigned char *data = malloc(size);
+        if (data) {
+            sceIoLseek32(fd, 0, PSP_SEEK_SET);
+            if (sceIoRead(fd, data, size) == size) ok = scale_in(data, size);
+            free(data);
+        }
+    }
+    sceIoClose(fd);
+    return ok;
+}
+
+// No cover in the MP3: a picture next to it. First "<song>.jpg/.png",
+// then cover.jpg, folder.jpg (what Windows Media Player saves) or cover.png.
+static int read_folder_cover(const char *path) {
+    char f[300];
+    const char *dot = strrchr(path, '.');
+    int stem = dot ? (int)(dot - path) : (int)strlen(path);
+    static const char *ext[] = { ".jpg", ".png" };
+    for (int i = 0; i < 2; i++) {
+        snprintf(f, sizeof(f), "%.*s%s", stem, path, ext[i]);
+        if (read_image(f)) return 1;
+    }
+    const char *slash = strrchr(path, '/');
+    int dir = slash ? (int)(slash - path) : 0;
+    static const char *names[] = { "cover.jpg", "folder.jpg", "cover.png", "Folder.jpg", "Cover.jpg" };
+    for (int i = 0; i < 5; i++) {
+        snprintf(f, sizeof(f), "%.*s/%s", dir, path, names[i]);
+        if (read_image(f)) return 1;
+    }
+    return 0;
+}
+
 void disc_load(const char *path) {
     if (!path) path = "";
     if (art_path[0] && !strcmp(art_path, path)) return;
     snprintf(art_path, sizeof(art_path), "%s", path);
-    has_cover = path[0] && read_cover(path);
+    has_cover = path[0] && (read_cover(path) || read_folder_cover(path));
     if (!has_cover) plain_label();
 }
 
