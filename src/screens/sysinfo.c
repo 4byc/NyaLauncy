@@ -88,6 +88,13 @@ static void draw(int full) {
     ui_section(L("Device", "Perangkat"));
     printf(ROW "%s    \n", L("Model", "Model"), model_name(model));
     printf(ROW "%d.%d%d    \n", "Firmware", (fw >> 24) & 0xF, (fw >> 16) & 0xF, (fw >> 8) & 0xF);
+    {   // the stick as the PSP reports it (128 = centre), to check it works
+        SceCtrlData pad; int mode = -1;
+        sceCtrlGetSamplingMode(&mode);
+        sceCtrlPeekBufferPositive(&pad, 1);
+        printf(ROW "X %3d  Y %3d  (%s)    \n", L("Analog stick", "Stik analog"), pad.Lx, pad.Ly,
+               mode == PSP_CTRL_MODE_ANALOG ? "analog" : "digital");
+    }
 
     printf("\n"); ui_section("Clock");
     printf(ROW "%d MHz    \n", "CPU", scePowerGetCpuClockFrequencyInt());
@@ -139,7 +146,7 @@ void sysinfo_screen(void) {
         unsigned int p = ui_read_pressed();
         if (p & PSP_CTRL_CIRCLE) return;
         if (p & UI_REDRAW) { frames = 0; draw(1); }
-        else if (++frames >= 60) { frames = 0; draw(0); }   // about once per second
+        else if (++frames >= 10) { frames = 0; draw(0); }   // 6x a second (the stick readout)
         sceDisplayWaitVblankStart();
     }
 }
