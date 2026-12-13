@@ -18,6 +18,8 @@
 #include "sound.h"
 #include "shot.h"
 #include "fx.h"
+#include "disc.h"
+#include "player.h"
 
 #define printf pspDebugScreenPrintf
 
@@ -245,6 +247,82 @@ static void draw_nya(int sec) {
     ui_color(COL_TEXT, COL_BG);
 }
 
+// ---------- music: a spinning record and what is playing ----------
+// While a song plays (or is paused), the lower half shows a vinyl record
+// with the song's cover as its label, like a music app, instead of the
+// dream bubble and big Nya.
+#define DISC_X 100
+#define DISC_Y 186
+#define DISC_R 62
+#define MP_COL 28                       // text column of the panel
+#define MP_W   38
+
+static int   music_view = 0, music_track = -1;
+static float disc_angle = 0;
+
+static void mp_line(int row, u32 col, const char *s) {
+    pspDebugScreenSetXY(MP_COL, row);
+    ui_color(col, COL_BG);
+    printf("%-*.*s", MP_W, MP_W, s);
+}
+
+static void draw_music(int sec) {
+    int cur = player_current();
+    const Id3Info *m = player_meta();
+    char title[64], buf[64];
+    if (m->title[0]) snprintf(title, sizeof(title), "%s", m->title);
+    else player_title(cur, title, sizeof(title));
+    mp_line(16, COL_DIM, player_paused() ? L("PAUSED", "DIJEDA") : L("NOW PLAYING", "SEDANG DIPUTAR"));
+    mp_line(18, COL_ACCENT2, title);
+    mp_line(19, COL_TEXT, m->artist[0] ? m->artist : "");
+    mp_line(20, COL_DIM, m->album[0] ? m->album : "");
+
+    // progress bar in pixels, with a dot at the current spot
+    int pos = 0, dur = 0;
+    player_time(&pos, &dur);
+    int x0 = MP_COL * UI_CELL_W, w = (MP_W - 2) * UI_CELL_W, y = 23 * UI_CELL_H + 3;
+    int fill = dur > 0 ? (pos >= dur ? w : w * pos / dur) : 0;
+    ui_px_rect(x0, y - 3, w + 4, 8, COL_BG);
+    ui_px_rect(x0, y, w, 2, COL_LINE);
+    ui_px_rect(x0, y, fill, 2, COL_ACCENT);
+    ui_px_rect(x0 + fill - 2 < x0 ? x0 : x0 + fill - 2, y - 2, 5, 6, COL_ACCENT2);
+    snprintf(buf, sizeof(buf), "%d:%02d%*s%d:%02d", pos / 60, pos % 60,
+             MP_W - 2 - 9, "", dur / 60, dur % 60);
+    mp_line(24, COL_DIM, buf);
+
+    static const char *mode[PLAYER_MODES] = { "Play through", "Repeat all", "Repeat one", "Shuffle" };
+    int md = player_mode();
+    mp_line(26, COL_DIM, md >= 0 && md < PLAYER_MODES ? mode[md] : "");
+
+    // Nya listening, with headphones and notes floating up
+    const char *notes[4] = { "  ~   ~  ", " ~   ~   ", "~   ~   ~", "  ~   ~  " };
+    pspDebugScreenSetXY(52, 27); ui_color(COL_ACCENT2, COL_BG); printf("%s", player_paused() ? "         " : notes[sec % 4]);
+    pspDebugScreenSetXY(52, 28); ui_color(COL_ACCENT, COL_BG);  printf("  /\\_/\\  ");
+    pspDebugScreenSetXY(52, 29); ui_color(COL_ACCENT, COL_BG);  printf(player_paused() ? "d( -.- )b" : (sec % 2 ? "d( ^w^ )b" : "d( ^o^ )b"));
+    pspDebugScreenSetXY(52, 30); ui_color(COL_TEXT, COL_BG);    printf(" (_u_u_) ");
+}
+
+static void clear_lower(void) { ui_px_rect(0, 14 * UI_CELL_H, 480, 18 * UI_CELL_H, COL_BG); }
+
+// Switches the lower half between the record and Nya when music starts,
+// stops or changes song.
+static void layout_lower(int sec) {
+    int want = player_active() && player_current() >= 0;
+    int track = want ? player_current() : -1;
+    if (want == music_view && track == music_track) return;
+    clear_lower();
+    music_view = want;
+    music_track = track;
+    if (want) {
+        disc_load(player_path(track));
+        disc_draw_record(DISC_X, DISC_Y, DISC_R);
+        disc_draw_label(DISC_X, DISC_Y, DISC_R, disc_angle);
+        draw_music(sec);
+    } else {
+        draw_nya(sec);
+    }
+}
+
 static void draw_frame(void) {
     ui_color(COL_TEXT, COL_BG);
     pspDebugScreenClear();
@@ -295,7 +373,9 @@ void nerd_mode_screen(void) {
     if (g_nclock) { analog_face(); analog_hands(&t); }
     else draw_clock(&t, 1);
     draw_info(&t);
-    draw_nya(0);
+    music_view = -1;                        // forces the first layout
+    disc_forget();                          // the theme may have changed the plain label
+    layout_lower(0);
     fx_area(0, 20, 479, 250, 30);           // the theme effect fills the screen
 
     // Leaving needs 3 taps within 1.5 s, so a stray touch does not wake Nya.
@@ -323,6 +403,11 @@ void nerd_mode_screen(void) {
         }
 
         if (frames % 2 == 0) fx_step();
+        if (music_view && frames % 2 == 1 && !player_paused()) {
+            disc_angle += 6.2831853f * 0.55f / 30;      // 33 rpm
+            if (disc_angle > 6.2831853f) disc_angle -= 6.2831853f;
+            disc_draw_label(DISC_X, DISC_Y, DISC_R, disc_angle);
+        }
         if (g_nclock) {                         // analog: hands move every frame
             sceRtcGetCurrentClockLocalTime(&t);
             analog_hands(&t);
@@ -332,9 +417,11 @@ void nerd_mode_screen(void) {
             sec++;
             sceRtcGetCurrentClockLocalTime(&t);
             if (!g_nclock) draw_clock(&t, sec % 2);
+            layout_lower(sec / 2);
+            if (music_view) draw_music(sec);
             if (sec % 2 == 0) {
                 draw_info(&t);
-                draw_nya(sec / 2);
+                if (!music_view) draw_nya(sec / 2);
             }
         }
         sceDisplayWaitVblankStart();

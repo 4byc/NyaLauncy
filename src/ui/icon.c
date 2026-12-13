@@ -13,6 +13,7 @@
 #include "isoinfo_core.h"
 
 #define STBI_ONLY_PNG
+#define STBI_ONLY_JPEG                  // album covers in MP3s
 #define STBI_NO_STDIO
 #define STBI_NO_LINEAR
 #define STBI_NO_HDR
@@ -104,3 +105,12 @@ void icon_draw(int s, int x, int y, int w, int h) {
 int icon_is(int s, const char *path) {
     return s >= 0 && s < PIC_SLOTS && slots[s].path[0] && !strcmp(slots[s].path, path);
 }
+
+// Decodes a PNG or JPEG in memory to RGBA (4 bytes a pixel). Free with
+// icon_image_free(). NULL if it cannot be read.
+unsigned char *icon_decode(const unsigned char *data, int len, int *w, int *h) {
+    int comp;
+    return stbi_load_from_memory(data, len, w, h, &comp, 4);
+}
+
+void icon_image_free(unsigned char *px) { if (px) stbi_image_free(px); }

@@ -207,8 +207,18 @@ unsigned int ui_read_pressed(void) {
             pressed = UI_REDRAW;
         } else {
             pressed = 0;
+            // A bar fills while L+R are held (from a short moment on, so a
+            // quick L+R shows nothing). Under the clock, top right.
+            if (!combo_done && combo_frames > 8) {
+                int w = 96 * combo_frames / USB_HOLD_FRAMES;
+                ui_px_rect(374, 17, 100, 6, COL_BG);
+                ui_px_rect(374, 17, 100, 1, COL_LINE); ui_px_rect(374, 22, 100, 1, COL_LINE);
+                ui_px_rect(374, 17, 1, 6, COL_LINE);   ui_px_rect(473, 17, 1, 6, COL_LINE);
+                ui_px_rect(376, 19, w, 2, usb_is_on() ? COL_WARN : COL_GOOD);
+            }
         }
     } else {
+        if (combo_frames > 8 && !combo_done) pressed |= UI_REDRAW;   // let go early: remove the bar
         if (combo_frames || combo_done) pressed &= ~USB_COMBO;
         combo_frames = combo_done = 0;
     }
@@ -638,3 +648,6 @@ void ui_px_scale2(int x, int y, int w, int h) {
             v[(dy + 1) * stride + dx] = v[(dy + 1) * stride + dx + 1] = c;
         }
 }
+
+// The frame buffer (uncached, 8888) for drawing many pixels at once.
+u32 *ui_vram(int *stride) { return vram_px(stride); }

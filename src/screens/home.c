@@ -258,8 +258,8 @@ static void draw_cards(int sel, int focused) {
                         !strncmp(card_path[sel], "ef0", 3) ? L("Internal", "Internal") : "Memory Stick");
     } else {
         title = L("All games", "Semua game");
-        snprintf(info, sizeof(info), L("%d games   %d homebrew", "%d game   %d homebrew"),
-                 stats.games_int + stats.games_ms, stats.homebrew);
+        snprintf(info, sizeof(info), L("%d games: Internal %d, Memory Stick %d", "%d game: Internal %d, Memory Stick %d"),
+                 stats.games_int + stats.games_ms, stats.games_int, stats.games_ms);
     }
     pspDebugScreenSetXY(3, 16); ui_color(focused ? COL_ACCENT2 : COL_TEXT, COL_BG); printf("%-62.62s", title);
     pspDebugScreenSetXY(3, 17); ui_color(COL_DIM, COL_BG); printf("%-62.62s", info);

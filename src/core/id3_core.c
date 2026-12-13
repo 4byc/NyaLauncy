@@ -63,3 +63,34 @@ int id3_parse(const unsigned char *buf, unsigned int len, Id3Info *info) {
     }
     return found;
 }
+
+int id3_picture(const unsigned char *buf, unsigned int len, unsigned int *off, unsigned int *size) {
+    if (len < 10 || memcmp(buf, "ID3", 3)) return -1;
+    int ver = buf[3];
+    if (ver < 3 || ver > 4) return -1;
+    unsigned int end = 10 + be32(buf + 6, 1);
+    if (end > len) end = len;
+    unsigned int pos = 10;
+    if (buf[5] & 0x40 && pos + 4 <= end)
+        pos += ver == 4 ? be32(buf + pos, 1) : be32(buf + pos, 0) + 4;
+    while (pos + 10 <= end && buf[pos]) {
+        unsigned int fsize = be32(buf + pos + 4, ver == 4);
+        if (pos + 10 + fsize > end) break;
+        if (!memcmp(buf + pos, "APIC", 4) && fsize > 4) {
+            const unsigned char *d = buf + pos + 10, *e = d + fsize;
+            int enc = *d++;
+            while (d < e && *d) d++;                    // MIME type
+            d += 2;                                     // its end, picture type
+            if (enc == 1 || enc == 2) {                 // UTF-16 description
+                while (d + 1 < e && (d[0] || d[1])) d += 2;
+                d += 2;
+            } else {
+                while (d < e && *d) d++;
+                d++;
+            }
+            if (d < e) { *off = (unsigned int)(d - buf); *size = (unsigned int)(e - d); return 0; }
+        }
+        pos += 10 + fsize;
+    }
+    return -1;
+}

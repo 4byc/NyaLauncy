@@ -21,6 +21,10 @@ int icon_is(int slot, const char *path);
 // Fades every following icon_draw(): 255 = solid (the default).
 void icon_set_alpha(int a);
 
+// Decodes a PNG or JPEG in memory to RGBA; NULL if it cannot.
+unsigned char *icon_decode(const unsigned char *data, int len, int *w, int *h);
+void icon_image_free(unsigned char *px);
+
 // Frees one slot.
 void icon_free(int slot);
 

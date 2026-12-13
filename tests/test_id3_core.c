@@ -61,6 +61,18 @@ int main(void) {
     start(3); frame("TIT2", 3, (const unsigned char *)"\0Cut", 4); finish();
     CHECK(id3_parse(buf, 15, &info) == 0);              // only part of the tag was read
 
+    // cover picture
+    {
+        unsigned int off = 0, sz = 0;
+        start(3);
+        frame("TIT2", 3, (const unsigned char *)"\0Art", 4);
+        frame("APIC", 3, (const unsigned char *)"\0image/jpeg\0\3cover\0JPEGDATA", 27);
+        finish();
+        CHECK(id3_picture(buf, len, &off, &sz) == 0 && sz == 8 && !memcmp(buf + off, "JPEGDATA", 8));
+        start(3); frame("TIT2", 3, (const unsigned char *)"\0Art", 4); finish();
+        CHECK(id3_picture(buf, len, &off, &sz) == -1);
+    }
+
     printf(fails ? "%d test(s) FAILED\n" : "All tests passed\n", fails);
     return fails != 0;
 }

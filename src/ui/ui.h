@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.99g"
+#define NYA_VERSION "v0.99h"
 
 // Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
 // saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.
@@ -81,6 +81,8 @@ void ui_frame(int c0, int r0, int c1, int r1, const char *title);
 void ui_no_frame(void);
 // Doubles the w x h pixels at (x, y) in place (big ASCII art).
 void ui_px_scale2(int x, int y, int w, int h);
+// The frame buffer for drawing many pixels at once; NULL if unusable.
+u32 *ui_vram(int *stride);
 // Puts the theme effect back around Nya in the header.
 void ui_fx_header(void);
 // printf for screens: keeps text off the left frame line.
