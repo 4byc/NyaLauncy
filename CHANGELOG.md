@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.02 (2026-12-13)
+
+- Screenshots (L+R+SELECT) work on the PSP 1000/2000/3000: they are saved to the Memory Stick when there is no internal storage.
+
 ## v1.01 (2026-12-13)
 
 - New **Video** on Home: the UMD Video ISOs in `ISO/VIDEO` with their titles and pictures. X (twice) puts the movie in the virtual UMD drive and goes to the XMB, where Sony's player plays it, as ARK's own menu does. With *Boot into NyaLauncy* on, the PSP restarts once into the XMB instead and tells you where the movie is in the Video column (ARK lists ISO/VIDEO there).

@@ -7,7 +7,13 @@
 #include <string.h>
 #include "shot.h"
 
-#define SHOT_DIR "ef0:/PSP/SCREENSHOT/NyaLauncy"     // PSP Go internal storage
+// PSP Go internal storage, or the Memory Stick on models without one.
+static const char *shot_root(void) {
+    SceUID d = sceIoDopen("ef0:/");
+    if (d < 0) return "ms0:";
+    sceIoDclose(d);
+    return "ef0:";
+}
 
 static void put32(unsigned char *p, unsigned v) { p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; }
 
@@ -17,13 +23,16 @@ int shot_save(char *name, int cap) {
     if (!top || fmt != PSP_DISPLAY_PIXEL_FORMAT_8888) return -1;
     const unsigned *fb = (const unsigned *)((unsigned)top | 0x40000000);
 
-    sceIoMkdir("ef0:/PSP/SCREENSHOT", 0777);
-    sceIoMkdir(SHOT_DIR, 0777);
-    char path[64];
+    const char *root = shot_root();
+    char dir[48], path[64];
+    snprintf(dir, sizeof(dir), "%s/PSP/SCREENSHOT", root);
+    sceIoMkdir(dir, 0777);
+    snprintf(dir, sizeof(dir), "%s/PSP/SCREENSHOT/NyaLauncy", root);
+    sceIoMkdir(dir, 0777);
     SceIoStat st;
     int n = 1;
     for (; n < 10000; n++) {
-        snprintf(path, sizeof(path), SHOT_DIR "/NYA_%04d.BMP", n);
+        snprintf(path, sizeof(path), "%s/NYA_%04d.BMP", dir, n);
         if (sceIoGetstat(path, &st) < 0) break;
     }
     if (n >= 10000) return -1;
@@ -49,7 +58,7 @@ int shot_save(char *name, int cap) {
         ok = sceIoWrite(fd, row, ROW) == ROW;
     }
     sceIoClose(fd);
-    sceIoSync("ef0:", 0);
+    sceIoSync(root, 0);
     if (!ok) { sceIoRemove(path); return -1; }
     snprintf(name, cap, "NYA_%04d.BMP", n);
     return 0;
