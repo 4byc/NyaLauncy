@@ -179,6 +179,16 @@ static unsigned int prev_buttons = 0;
 // must be redrawn.
 unsigned int ui_read_pressed(void) {
     SceCtrlData pad;
+    // Started from the XMB, something (a plugin such as leda.prx, or the
+    // system) can switch the stick back to digital-only after our start.
+    // Checked about once a second and turned on again.
+    static int mode_check = 0;
+    if (--mode_check <= 0) {
+        mode_check = 60;
+        int m = 0;
+        if (sceCtrlGetSamplingMode(&m) < 0 || m != PSP_CTRL_MODE_ANALOG)
+            sceCtrlSetSamplingMode(PSP_CTRL_MODE_ANALOG);
+    }
     sceCtrlReadBufferPositive(&pad, 1);
     unsigned int pressed = pad.Buttons & ~prev_buttons;
     prev_buttons = pad.Buttons;
