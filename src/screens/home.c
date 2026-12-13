@@ -402,6 +402,8 @@ enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_MUSIC, OPEN_FILES, OPEN_PLUGINS, OPEN_SETT
 
 void home_screen(int safe_mode) {
     int row = 0, card = 0, icon = 0;
+    int armed = -1;                     // card waiting for its confirming press
+    unsigned int armed_key = 0;
     int full = 1, tip = 0, frames = 0, booted = 0;
 
     refresh_stats();
@@ -429,7 +431,22 @@ void home_screen(int safe_mode) {
         if (p & PSP_CTRL_TRIANGLE) open = OPEN_SETTINGS;    // shortcut
         if (p & PSP_CTRL_START)    open = OPEN_POWER;       // shortcut
         if ((p & PSP_CTRL_SQUARE) && card_count > 0) launch = 0;    // continue the last game
+        // A game starts only on a second press of the same button, so a
+        // stray press never launches one by accident.
+        unsigned int key = p & (PSP_CTRL_CROSS | PSP_CTRL_SQUARE);
+        if (launch >= 0 && (armed != launch || armed_key != key)) {
+            armed = launch; armed_key = key;
+            static char ask[96];
+            snprintf(ask, sizeof(ask), L("Start %.40s? Press %s again.", "Mulai %.40s? Tekan %s lagi."),
+                     card_title[launch], (key & PSP_CTRL_SQUARE) ? "[]" : "X");
+            ui_note_silent(NOTE(NOTE_INFO, ask));
+            launch = -1;
+        } else if (armed >= 0 && launch < 0 && (p & 0xFFFF)) {
+            armed = -1;                                     // any other button cancels
+            draw_status(safe_mode, tip);
+        }
         if (launch >= 0) {
+            armed = -1;
             ui_header(L("Launching", "Menjalankan"));
             ui_color(COL_TEXT, COL_BG);
             printf(" %s\n", card_title[launch]);
