@@ -17,6 +17,7 @@
 #include "sctrl.h"
 #include "fsutil.h"
 #include "isoinfo_core.h"
+#include "icon.h"
 
 #define printf ui_printf
 
@@ -159,7 +160,10 @@ void homebrew_screen(void) {
                 printf(L("No homebrew found in PSP/GAME.\n", "Tidak ada homebrew di PSP/GAME.\n"));
             } else {
                 for (int i = list.top; i < app_count && i < list.top + LIST_ROWS; i++)
-                    ui_item(i == list.sel, "[%s] %s", app_tag(&apps[i]), apps[i].name);
+                    ui_item(i == list.sel, "[%s] %.34s", app_tag(&apps[i]), apps[i].name);
+                // the app's own XMB icon on the right, like the game list
+                icon_load(PIC_ICON0, apps[list.sel].path);
+                icon_draw(PIC_ICON0, 480 - 144 - 10, 8 * UI_ROW_CONTENT + 4, 144, 80);
                 pspDebugScreenSetXY(1, UI_ROW_DETAIL);
                 ui_color(COL_DIM, COL_BG);
                 printf("%-*.*s", UI_TEXT_W, UI_TEXT_W, apps[list.sel].path);

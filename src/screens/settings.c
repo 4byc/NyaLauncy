@@ -14,14 +14,14 @@
 
 #define printf ui_printf
 
-#define SETTINGS_COUNT 17
-enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_MOTION, SET_NCLOCK, SET_BACK };
+#define SETTINGS_COUNT 18
+enum { SET_USB, SET_INFO, SET_NERD, SET_IDLE, SET_CLOCK, SET_AUTO, SET_BOOT, SET_SOUND, SET_LANG, SET_POWER, SET_DEV, SET_THEME, SET_INTRO, SET_PREVIEW, SET_MOTION, SET_NCLOCK, SET_TOOLS, SET_BACK };
 
 static const char *settings_items[LANG_COUNT][SETTINGS_COUNT] = {
     { "USB Connection", "System Info", "Nerd Mode", "Nap after", "Game CPU speed",
-      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game previews", "Reduce motion", "Nerd clock", "Back" },
+      "Auto-start last game", "Boot into NyaLauncy", "Sound", "Language", "Power", "Developer Mode", "Theme", "Intro", "Game previews", "Reduce motion", "Nerd clock", "Developer tools", "Back" },
     { "Koneksi USB", "Info Sistem", "Nerd Mode", "Tidur setelah", "Kecepatan CPU game",
-      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Preview game", "Kurangi animasi", "Jam Nerd Mode", "Kembali" },
+      "Auto-mulai game terakhir", "Boot ke NyaLauncy", "Suara", "Bahasa", "Daya", "Mode Developer", "Tema", "Intro", "Preview game", "Kurangi animasi", "Jam Nerd Mode", "Alat developer", "Kembali" },
 };
 static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
     {
@@ -41,6 +41,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Picture and music of a game when the cursor rests on it, like the XMB.",
         "Fewer animations: the cursor jumps and panels appear at once.",
         "Nerd Mode clock: big digital numbers, or an analog face with hands.",
+        "Replay the intro, music log, debug overlay, title cache, sound test.",
         "Back to the main menu.",
     },
     {
@@ -60,6 +61,7 @@ static const char *settings_desc[LANG_COUNT][SETTINGS_COUNT] = {
         "Gambar dan musik game saat kursor berhenti di game itu, seperti di XMB.",
         "Lebih sedikit animasi: kursor langsung pindah, panel langsung tampil.",
         "Jam di Nerd Mode: angka digital besar, atau jam analog berjarum.",
+        "Putar ulang intro, log musik, overlay debug, cache judul, tes suara.",
         "Kembali ke menu utama.",
     },
 };
@@ -134,17 +136,17 @@ static const char *cat_names[LANG_COUNT][CAT_COUNT] = {
 static const char *cat_desc[LANG_COUNT][CAT_COUNT] = {
     { "Theme, language, intro and animations.", "Menu sounds and game previews.",
       "CPU speed for games and auto-start.", "When Nya naps, and Nerd Mode.",
-      "Boot into NyaLauncy, USB, system info, Developer Mode.", "ARK launcher, XMB, restart, sleep or shut down." },
+      "Boot into NyaLauncy, USB, system info, Developer Mode. NyaLauncy " NYA_VERSION ".", "ARK launcher, XMB, restart, sleep or shut down." },
     { "Tema, bahasa, intro dan animasi.", "Suara menu dan preview game.",
       "Kecepatan CPU game dan auto-mulai.", "Kapan Nya tidur, dan Nerd Mode.",
-      "Boot ke NyaLauncy, USB, info sistem, Mode Developer.", "Launcher ARK, XMB, restart, tidur atau matikan." },
+      "Boot ke NyaLauncy, USB, info sistem, Mode Developer. NyaLauncy " NYA_VERSION ".", "Launcher ARK, XMB, restart, tidur atau matikan." },
 };
 
 static const int look_items[]   = { SET_THEME, SET_LANG, SET_INTRO, SET_MOTION };
 static const int sound_items[]  = { SET_SOUND, SET_PREVIEW };
 static const int game_items[]   = { SET_CLOCK, SET_AUTO };
 static const int nya_items[]    = { SET_IDLE, SET_NCLOCK, SET_NERD };
-static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_DEV };
+static const int system_items[] = { SET_BOOT, SET_USB, SET_INFO, SET_DEV, SET_TOOLS };
 #define N_ITEMS(a) (int)(sizeof(a) / sizeof(a[0]))
 static const struct { const int *items; int count; } cats[CAT_COUNT] = {
     { look_items, N_ITEMS(look_items) }, { sound_items, N_ITEMS(sound_items) },
@@ -158,6 +160,34 @@ static const struct { const int *items; int count; } cats[CAT_COUNT] = {
 #define PANE_TOP 5
 #define PANE_BOT 11                     // frames on rows 4 and 12: room for 6 rows
 #define DESC_ROW 15                     // description, framed rows 14..17
+#define ABOUT_TOP 20                    // the About card, framed rows 19..27
+
+// A small card under the settings: Nya, the version and where to find help.
+static void draw_about(void) {
+    static const char *face[3] = { " /\\_/\\ ", "( o.o )", " > ^ < " };
+    for (int i = 0; i < 3; i++) {
+        pspDebugScreenSetXY(3, ABOUT_TOP + 1 + i);
+        ui_color(COL_ACCENT, COL_BG); printf("%s", face[i]);
+    }
+    pspDebugScreenSetXY(14, ABOUT_TOP);
+    ui_color(COL_TITLE, COL_BG); printf("NyaLauncy " NYA_VERSION);
+    pspDebugScreenSetXY(14, ABOUT_TOP + 1);
+    ui_color(COL_DIM, COL_BG);
+    printf("%s", L("A cozy launcher for the PSP Go, made for ARK.",
+                   "Launcher santai untuk PSP Go, dibuat untuk ARK."));
+    pspDebugScreenSetXY(14, ABOUT_TOP + 3);
+    printf("%s", L("Hold SELECT: Nerd  L+R: USB  L+R+SELECT: screenshot",
+                   "Tahan SELECT: Nerd  L+R: USB  L+R+SELECT: screenshot"));
+    pspDebugScreenSetXY(14, ABOUT_TOP + 4);
+    printf("%s", L("Help and updates: github.com/4byc/NyaLauncy",
+                   "Bantuan dan update: github.com/4byc/NyaLauncy"));
+    pspDebugScreenSetXY(14, ABOUT_TOP + 6);
+    ui_color(COL_LINE, COL_BG);
+    printf("%s", L("Free software, GPL-3.0. Never touches the firmware.",
+                   "Software bebas, GPL-3.0. Tidak menyentuh firmware."));
+    ui_color(COL_TEXT, COL_BG);
+    ui_frame(0, ABOUT_TOP - 1, UI_COLS - 1, ABOUT_TOP + 7, L("About", "Tentang"));
+}
 
 static const char *on_off(int v) { return v ? L("On", "Nyala") : L("Off", "Mati"); }
 
@@ -188,6 +218,9 @@ static UiNote activate(int item, int *clock) {
     case SET_IDLE:    g_idle = (g_idle + 1) % IDLE_COUNT; return save_setting();
     case SET_AUTO:    g_autostart = !g_autostart; return save_setting();
     case SET_DEV:     g_dev = !g_dev; return save_setting();
+    case SET_TOOLS:
+        if (!g_dev) return NOTE(NOTE_WARN, L("Turn on Developer Mode first.", "Nyalakan Mode Developer dulu."));
+        dev_tools_screen(); return NO_NOTE;
     case SET_THEME:   g_theme = (g_theme + 1) % THEME_COUNT; return save_setting();
     case SET_INTRO:   g_intro = !g_intro; return save_setting();
     case SET_MOTION:  g_motion = !g_motion; return save_setting();
@@ -216,8 +249,8 @@ void settings_screen(void) {
         int n = cats[cat].count;
         if (pane == 0) {
             if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_TRIANGLE)) return;
-            if (p & PSP_CTRL_UP)   { cat = (cat + CAT_COUNT - 1) % CAT_COUNT; sel = 0; note = NO_NOTE; dirty = 1; }
-            if (p & PSP_CTRL_DOWN) { cat = (cat + 1) % CAT_COUNT; sel = 0; note = NO_NOTE; dirty = 1; }
+            if (p & PSP_CTRL_UP)   { cat = (cat + CAT_COUNT - 1) % CAT_COUNT; sel = 0; note = NO_NOTE; sound_play(SND_MOVE); dirty = 1; }
+            if (p & PSP_CTRL_DOWN) { cat = (cat + 1) % CAT_COUNT; sel = 0; note = NO_NOTE; sound_play(SND_MOVE); dirty = 1; }
             if (p & (PSP_CTRL_CROSS | PSP_CTRL_RIGHT)) {
                 if (cat == CAT_POWER) power_screen();
                 else pane = 1;
@@ -225,12 +258,13 @@ void settings_screen(void) {
             }
         } else {
             if (p & (PSP_CTRL_CIRCLE | PSP_CTRL_LEFT)) { pane = 0; note = NO_NOTE; dirty = 1; }
-            if (p & PSP_CTRL_UP)   { sel = (sel + n - 1) % n; note = NO_NOTE; dirty = 1; }
-            if (p & PSP_CTRL_DOWN) { sel = (sel + 1) % n; note = NO_NOTE; dirty = 1; }
+            if (p & PSP_CTRL_UP)   { sel = (sel + n - 1) % n; note = NO_NOTE; sound_play(SND_MOVE); dirty = 1; }
+            if (p & PSP_CTRL_DOWN) { sel = (sel + 1) % n; note = NO_NOTE; sound_play(SND_MOVE); dirty = 1; }
             if (p & PSP_CTRL_CROSS) { note = activate(cats[cat].items[sel], &clock); dirty = 1; }
         }
         if (dirty) {
             dirty = 0;
+            n = cats[cat].count;            // the category may have just changed
             ui_header(L("Settings", "Pengaturan"));
             ui_no_frame();
             for (int i = 0; i < CAT_COUNT; i++) {
@@ -263,6 +297,7 @@ void settings_screen(void) {
             ui_frame(0, PANE_TOP - 1, LEFT_W + 1, PANE_BOT + 1, L("Categories", "Kategori"));
             ui_frame(RIGHT_C - 1, PANE_TOP - 1, UI_COLS - 1, PANE_BOT + 1, cat_names[g_lang][cat]);
             ui_frame(0, DESC_ROW - 1, UI_COLS - 1, DESC_ROW + 2, NULL);
+            draw_about();
             ui_note(note);
             ui_footer(pane == 0 ? L("X open   O back", "X buka   O kembali")
                                 : L("X change   O categories", "X ganti   O kategori"));

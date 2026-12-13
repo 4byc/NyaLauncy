@@ -17,32 +17,48 @@
 
 #define printf pspDebugScreenPrintf
 
-#define LOGO_W 15
-#define LOGO_H 13
+#define LOGO_W 18
+#define LOGO_H 15
 #define SCALE  5                        // each logo pixel is a 5x5 block
 #define LX     (240 - LOGO_W * SCALE / 2)
-#define LY     62
+#define LY     58
 #define CX     240
 #define CY     (LY + LOGO_H * SCALE / 2)
 
+// Nya with her glasses, as on the XMB icon (tools/make_art.py).
+// K outline, W face, P ears and nose (theme accent), B frames, L lenses,
+// E pupils.
 static const char *logo[LOGO_H] = {
-    "#.............#",
-    "##...........##",
-    "###.........###",
-    "####.......####",
-    "###############",
-    "###############",
-    "###..#####..###",
-    "###..#####..###",
-    "###############",
-    "######.#.######",
-    "#######.#######",
-    ".#############.",
-    "..###########..",
+    ".K..............K.",
+    ".KK............KK.",
+    ".KPK..........KPK.",
+    ".KPPKKKKKKKKKKPPK.",
+    ".KWWWWWWWWWWWWWWK.",
+    "KWWWWWWWWWWWWWWWWK",
+    "KWBBBBBWWWWBBBBBWK",
+    "KWBLLLBBBBBBLLLBWK",
+    "KWBLELBWWWWBLELBWK",
+    "KWBBBBBWWWWBBBBBWK",
+    "KWWWWWWWPPWWWWWWWK",
+    "KWWWWWWKWWKWWWWWWK",
+    ".KWWWWWWKKWWWWWWK.",
+    "..KWWWWWWWWWWWWK..",
+    "...KKKKKKKKKKKK...",
 };
 
+static u32 logo_color(char c) {             // 0x00BBGGRR
+    switch (c) {
+    case 'W': return 0x00F0F0F0;
+    case 'P': return COL_ACCENT;
+    case 'B': return 0x00FFD060;
+    case 'L': return 0x00FFEEC8;
+    case 'E': return 0x00120810;
+    default:  return COL_LINE;              // the outline, soft on the dark
+    }
+}
+
 #define MAXB (LOGO_W * LOGO_H)
-static struct { short tx, ty, sx, sy, px, py, delay; } blk[MAXB];
+static struct { short tx, ty, sx, sy, px, py, delay; u32 col; } blk[MAXB];
 static int nblk;
 
 static int skipped(void) {
@@ -70,8 +86,10 @@ static int frame(int *n) {
     return skipped();
 }
 
-static void draw_logo(u32 col) {
-    for (int i = 0; i < nblk; i++) ui_px_rect(blk[i].tx, blk[i].ty, SCALE - 1, SCALE - 1, col);
+// Each block in its own color, mixed toward `to` by t (0..256).
+static void draw_logo(u32 to, int t) {
+    for (int i = 0; i < nblk; i++)
+        ui_px_rect(blk[i].tx, blk[i].ty, SCALE, SCALE, mix(blk[i].col, to, t));
 }
 
 static void circle(int r, u32 col) {
@@ -169,7 +187,8 @@ void intro_play(void) {
     nblk = 0;
     for (int y = 0; y < LOGO_H; y++)
         for (int x = 0; x < LOGO_W; x++) {
-            if (logo[y][x] != '#') continue;
+            if (logo[y][x] == '.') continue;
+            blk[nblk].col = logo_color(logo[y][x]);
             float a = (rand() % 628) / 100.0f, d = 170 + rand() % 120;
             blk[nblk].tx = LX + x * SCALE;  blk[nblk].ty = LY + y * SCALE;
             blk[nblk].sx = blk[nblk].tx + (int)(cosf(a) * d);
@@ -190,26 +209,26 @@ void intro_play(void) {
             int y = blk[i].sy + (int)((blk[i].ty - blk[i].sy) * e);
             if (x < 0 || y < 0 || x > 479 - SCALE || y > 271 - SCALE) { blk[i].px = -100; continue; }
             blk[i].px = x; blk[i].py = y;
-            ui_px_rect(x, y, SCALE - 1, SCALE - 1, mix(COL_DIM, COL_ACCENT, (int)(e * 256)));
+            ui_px_rect(x, y, SCALE - 1, SCALE - 1, mix(COL_DIM, blk[i].col, (int)(e * 256)));
         }
         if (frame(&n)) goto done;
     }
-    draw_logo(COL_ACCENT);
+    draw_logo(0, 0);
 
     // 3. One flash, and a ring of light spreads out from it
     for (int f = 0; f <= 24; f++) {
-        draw_logo(mix(COL_ACCENT, COL_TITLE, f < 4 ? f * 64 : (24 - f) * 256 / 20));
-        int r = 52 + f * 3;
+        draw_logo(0x00FFFFFF, f < 4 ? f * 48 : (24 - f) * 192 / 20);
+        int r = 56 + f * 3;
         if (f > 0) circle(r - 3, COL_BG);
         if (f < 24) circle(r, mix(COL_ACCENT2, COL_BG, f * 256 / 24));
         if (frame(&n)) goto done;
     }
-    draw_logo(COL_ACCENT);
+    draw_logo(0, 0);
 
     // 4. The logo fades away and the theme's Nya scene plays; the name
     //    fades in under it
     for (int f = 0; f <= 10; f++) {
-        draw_logo(mix(COL_ACCENT, COL_BG, f * 256 / 10));
+        draw_logo(COL_BG, f * 256 / 10);
         if (frame(&n)) goto done;
     }
     ui_px_rect(LX - 2, LY - 2, LOGO_W * SCALE + 4, LOGO_H * SCALE + 4, COL_BG);

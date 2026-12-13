@@ -294,6 +294,10 @@ static void draw_music(int sec) {
     int md = player_mode();
     pspDebugScreenSetXY(MP_COL, 27); ui_color(COL_DIM, COL_BG);
     printf("%-18s", md >= 0 && md < PLAYER_MODES ? mode[md] : "");
+    int left = player_sleep_left();                 // the sleep timer, for falling asleep to it
+    pspDebugScreenSetXY(MP_COL, 28); ui_color(left ? COL_ACCENT2 : COL_DIM, COL_BG);
+    if (left) printf("Zz %d:%02d   ", left / 60, left % 60);
+    else printf("          ");
 
     // Nya listening, with headphones and notes floating up
     const char *notes[4] = { "  ~   ~  ", " ~   ~   ", "~   ~   ~", "  ~   ~  " };

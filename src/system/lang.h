@@ -10,10 +10,6 @@ extern int g_lang;
 
 #define L(en, id) (g_lang == LANG_ID ? (id) : (en))
 
-// Switches language and saves it to NYALAUNCY.CFG (see config.h).
-// Returns <0 if it could not be saved.
-int lang_set(int lang);
-
 const char *lang_name(int lang);
 
 #endif

@@ -147,11 +147,3 @@ int pbp_find_entry(iso_read_fn rd, void *ctx, int entry, unsigned int *off, unsi
     *size = b - a;
     return 0;
 }
-
-int iso_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size) {
-    return iso_find_file(rd, ctx, "ICON0.PNG", off, size);
-}
-
-int pbp_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size) {
-    return pbp_find_entry(rd, ctx, PBP_ICON0, off, size);
-}

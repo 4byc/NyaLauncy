@@ -93,15 +93,30 @@ Bisa, lewat USB dengan plugin RemoteJoyLite. Panduannya ada di
 [MIRRORING.md](MIRRORING.md) (bahasa Inggris). Kalau gambar di PC berhenti waktu
 pindah game, tutup lalu buka lagi aplikasinya di PC. PSP-nya tetap jalan normal.
 
-**Kucing di menu utama itu siapa?**
-Itu Nya, maskot NyaLauncy. Kalau PSP-nya kelamaan dianggurin, dia pindah ke
-Nerd Mode dan ketiduran di sebelah jam. Tidak ada fungsinya, tapi menu jadi
-tidak sepi.
+**Kucing di beranda itu siapa?**
+Itu Nya, maskot NyaLauncy. Tiap tema memberinya karakter sendiri: Professor
+Nya (Classic), Dreamer Nya (Midnight), Tea Nya (Sakura), dan Hacker Nya
+(Matrix). Kalau PSP-nya kelamaan dianggurin, dia pindah ke Nerd Mode dan
+ketiduran di sebelah jam.
+
+**File musik apa yang bisa diputar?**
+MP3 di folder `MUSIC` di memori internal atau Memory Stick (sampai dua folder
+ke dalam). Supaya piringan di Nerd Mode bergambar, pakai MP3 yang punya sampul
+di tag-nya, atau taruh `cover.jpg` (atau `folder.jpg`) di folder lagunya.
+
+**Cara ambil screenshot?**
+Di NyaLauncy: **L+R+SELECT** (tersimpan di `PSP/SCREENSHOT/NyaLauncy/`). Di
+game dan XMB perlu plugin seperti PRXshot.
+
+**Analog tidak bergerak sama sekali, di game juga.**
+Matikan PSP sepenuhnya (tahan tombol power 5 detik, bukan mode tidur), tunggu
+semenit, lalu nyalakan lagi. Restart biasa tidak me-reset chip yang membaca
+analog. *Pengaturan → Sistem → Info Sistem* menampilkan nilai yang terbaca.
 
 ## Bahasa
 
 **Bisa ganti bahasa?**
-Bisa, lewat **Pengaturan → Tampilan & Suara → Bahasa**. Pilihannya English dan Bahasa Indonesia.
+Bisa, lewat **Pengaturan → Tampilan → Bahasa**. Pilihannya English dan Bahasa Indonesia.
 
 ## Bantuan
 

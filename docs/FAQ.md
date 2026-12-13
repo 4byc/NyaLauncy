@@ -89,15 +89,30 @@ for that game only, so it also applies when you start the game from the XMB.
 **Can I show the PSP screen on my PC?**
 Yes, over USB with the RemoteJoyLite plugin. See [MIRRORING.md](MIRRORING.md).
 
-**Who is the cat on the main menu?**
-That's Nya, the mascot. Leave the PSP alone for a while and Nya moves to Nerd
-Mode and falls asleep next to the clock. It does nothing useful, but the menu
-feels less empty.
+**Who is the cat on the home screen?**
+That's Nya, the mascot. Each theme gives her a character: Professor Nya
+(Classic), Dreamer Nya (Midnight), Tea Nya (Sakura) and Hacker Nya (Matrix).
+Leave the PSP alone for a while and she moves to Nerd Mode and falls asleep
+next to the clock.
+
+**Which music files can I play?**
+MP3s in a `MUSIC` folder on internal storage or the Memory Stick (two folders
+deep). For a picture on the spinning record in Nerd Mode, use MP3s with a cover
+in their tags, or put a `cover.jpg` (or `folder.jpg`) in the song's folder.
+
+**How do I take a screenshot?**
+In NyaLauncy: **L+R+SELECT** (saved to `PSP/SCREENSHOT/NyaLauncy/`). In games
+and the XMB that needs a plugin such as PRXshot.
+
+**The analog stick does nothing, even in games.**
+Turn the PSP fully off (hold the power switch for 5 seconds, not sleep), wait
+a minute, and turn it on again. A restart does not reset the chip that reads
+the stick. *Settings → System → System Info* shows what the PSP reads from it.
 
 ## Language
 
 **Can I change the language?**
-Yes: **Settings → Display & Sound → Language** switches between English and Bahasa Indonesia.
+Yes: **Settings → Appearance → Language** switches between English and Bahasa Indonesia.
 
 ## Help
 

@@ -4,8 +4,6 @@
 
 // Reads the cover of an MP3 (free if it is the same file as last time).
 void disc_load(const char *path);
-// 1 if the song has a cover; else the label uses the theme's colors.
-int  disc_has_cover(void);
 // Reads the cover again next time (e.g. after the theme changed).
 void disc_forget(void);
 // The record (grooves, shine), radius r around (cx, cy). Draw once.

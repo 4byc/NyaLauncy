@@ -38,6 +38,10 @@ int  reload_self(const char *mark);
 void show_failure(const char *what, int code);
 void power_screen(void);
 
+// devtools.c / games.c
+void dev_tools_screen(void);
+int  games_forget_titles(void);         // <0 if it could not (USB on)
+
 // homebrew.c
 void homebrew_screen(void);
 int  homebrew_count(void);

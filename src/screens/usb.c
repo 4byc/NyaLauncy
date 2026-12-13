@@ -53,6 +53,10 @@ int usb_enable(void) {
     // The PC takes the storage. A song held in memory plays on; one read
     // from the storage has to stop.
     if (!player_in_memory()) player_stop();
+    else if (player_active()) {     // the next songs too, while we still can
+        ui_note_silent(NOTE(NOTE_INFO, L("Getting music ready for USB...", "Menyiapkan musik untuk USB...")));
+        player_prefetch();
+    }
     player_storage_busy(1);
     int r = load_modules();
     if (r < 0) { last_err = r; return r; }

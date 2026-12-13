@@ -5,7 +5,7 @@
 #define CONFIG_H
 
 #define RECENT_MAX 5
-#define FAV_MAX    32
+#define FAV_MAX    96               // pinned games and favorite songs together
 #define STATS_MAX  64
 #define CFG_PATH_LEN 256
 #define CFG_TEXT_MAX 24576      // largest NYALAUNCY.CFG we read or write
@@ -24,6 +24,7 @@ extern int  g_theme;                             // color theme, 0 = Classic
 extern int  g_intro;                             // 1 = startup intro on
 extern int  g_preview;                           // 1 = game music preview on
 extern int  g_motion;                            // 1 = reduce motion (fewer animations)
+extern int  g_mvol, g_mbass, g_mtreble;          // music volume 0..10, tone -3..+3
 extern int  g_nclock;                            // Nerd Mode clock: 0 digital, 1 analog
 extern int  g_sound;                             // 1 = menu sound effects on
 extern int  g_dev;                               // 1 = Developer Mode (shows Reload NyaLauncy)

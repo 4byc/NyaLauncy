@@ -141,6 +141,81 @@ static void run(int item) {
     }
 }
 
+// A clear "we are leaving" screen before the PSP restarts or exits: what
+// happens, a bar that runs out in about 2 s, and O to stay. Returns 1 to go.
+static int leaving(int item) {
+    const char *what, *why;
+    switch (item) {
+    case PW_XMB:
+        what = bootmode_is_on() ? L("Restarting into the XMB", "Restart ke XMB") : L("Going to the XMB", "Ke XMB");
+        why  = bootmode_is_on() ? L("The PSP restarts once into the XMB. NyaLauncy opens again on the next boot.",
+                                    "PSP restart sekali ke XMB. NyaLauncy terbuka lagi di boot berikutnya.")
+                                : L("NyaLauncy closes and the XMB opens.", "NyaLauncy ditutup dan XMB terbuka.");
+        break;
+    case PW_RESTART: what = L("Restarting the PSP", "Restart PSP"); why = ""; break;
+    case PW_OFF:     what = L("Shutting down", "Mematikan PSP");   why = ""; break;
+    default: return 1;
+    }
+    ui_header(L("Power", "Daya"));
+    ui_no_frame();
+    pspDebugScreenSetXY(4, 12); ui_color(COL_ACCENT2, COL_BG); printf("%s...", what);
+    pspDebugScreenSetXY(4, 14); ui_color(COL_TEXT, COL_BG);    printf("%.60s", why);
+    if (player_active()) {
+        pspDebugScreenSetXY(4, 15); ui_color(COL_DIM, COL_BG);
+        printf("%s", L("The music stops.", "Musik akan berhenti."));
+    }
+    ui_footer(L("O stay", "O batal"));
+    const int total = 120;                              // ~2 s
+    for (int f = 0; f <= total; f++) {
+        unsigned int p = ui_read_pressed();
+        if (p & (PSP_CTRL_CIRCLE | UI_REDRAW)) return 0;
+        int w = 380 * (total - f) / total;
+        ui_px_rect(48, 140, 384, 6, COL_BG);
+        ui_px_rect(48, 140, 384, 1, COL_LINE); ui_px_rect(48, 145, 384, 1, COL_LINE);
+        ui_px_rect(50, 142, w, 2, COL_ACCENT);
+        sceDisplayWaitVblankStart();
+    }
+    return 1;
+}
+
+// What the PSP is doing right now, under the menu: battery, both storages
+// and the song, so you know before you restart or shut down.
+static void draw_status(void) {
+    const int y0 = 15;
+    pspDebugScreenSetXY(1, y0);
+    ui_section(L("Right now", "Saat ini"));
+    char suf[40] = "";
+    int pct = scePowerGetBatteryLifePercent();
+    int mins = scePowerGetBatteryLifeTime();
+    // On the charger the PSP reports a nonsense time left, so only trust
+    // it on battery, and only when it is a sane number (under 24 h)
+    if (scePowerIsBatteryCharging()) snprintf(suf, sizeof(suf), "%s", L("charging", "mengisi"));
+    else if (scePowerIsPowerOnline()) snprintf(suf, sizeof(suf), "%s", L("on the charger", "di charger"));
+    else if (mins > 0 && mins < 24 * 60) snprintf(suf, sizeof(suf), L("%d h %02d min left", "sisa %d j %02d mnt"), mins / 60, mins % 60);
+    ui_bar(2, y0 + 2, L("Battery", "Baterai"), pct, suf, 1);
+    u32 t, f;
+    if (storage_mb("ef0:", &t, &f) == 0 && t) {
+        snprintf(suf, sizeof(suf), L("%u MB free", "%u MB kosong"), (unsigned)f);
+        ui_bar(2, y0 + 3, "Internal", (int)((t - f) * 100ULL / t), suf, 0);
+    }
+    if (!ms0_is_alias() && storage_mb("ms0:", &t, &f) == 0 && t) {
+        snprintf(suf, sizeof(suf), L("%u MB free", "%u MB kosong"), (unsigned)f);
+        ui_bar(2, y0 + 4, "MS", (int)((t - f) * 100ULL / t), suf, 0);
+    }
+    pspDebugScreenSetXY(2, y0 + 6);
+    int cur = player_current();
+    if (cur >= 0) {
+        char title[48];
+        player_title(cur, title, sizeof(title));
+        ui_color(COL_DIM, COL_BG);    printf("%-9s", L("Music", "Musik"));
+        ui_color(COL_ACCENT2, COL_BG); printf("%s%.44s", player_paused() ? "|| " : "> ", title);
+    } else {
+        ui_color(COL_DIM, COL_BG);
+        printf("%-9s%s", L("Music", "Musik"), L("off", "mati"));
+    }
+    ui_color(COL_TEXT, COL_BG);
+}
+
 void power_screen(void) {
     UiList list = { 0, 0 };
     int dirty = 1, armed = -1;      // armed = item waiting for confirmation
@@ -160,8 +235,8 @@ void power_screen(void) {
             if (needs_confirm && armed != sel) {
                 armed = sel;        // ask once more before restart/sleep/off
             } else {
-                run(sel);
                 armed = -1;
+                if (leaving(sel)) run(sel);
             }
             dirty = 1;
         }
@@ -176,6 +251,7 @@ void power_screen(void) {
             ui_color(COL_DIM, COL_BG);
             printf(" %s\n", cur == PW_XMB ? xmb_desc() : power_desc[g_lang][cur]);
             ui_color(COL_TEXT, COL_BG);
+            draw_status();
             static char confirm[80];
             if (armed >= 0) {
                 snprintf(confirm, sizeof(confirm), L("Press X again to confirm: %s.", "Tekan X sekali lagi untuk: %s."),

@@ -13,6 +13,7 @@ static int fails = 0;
 static void reset(void) {
     g_lang = LANG_EN; g_idle = IDLE_1MIN; g_autostart = 0; g_sound = 1; g_dev = 0; g_theme = 0;
     g_recent_count = g_fav_count = g_stats_count = 0;
+    g_mvol = 10; g_mbass = g_mtreble = 0;
 }
 
 static char big[CFG_TEXT_MAX];
@@ -35,6 +36,20 @@ int main(void) {
     cfg_parse(out);
     CHECK(g_lang == LANG_ID && g_idle == IDLE_5MIN && g_autostart == 1 && g_sound == 0 && g_dev == 1 && g_recent_count == 2);
     CHECK(!strcmp(g_recent[1], "ef0:/ISO/B.iso"));
+
+    // Music volume and tone survive a round trip; bad values are ignored
+    reset();
+    strcpy(text, "mvol=4\nmbass=-2\nmtreble=3\n");
+    cfg_parse(text);
+    CHECK(g_mvol == 4 && g_mbass == -2 && g_mtreble == 3);
+    len = cfg_format(out, sizeof(out));
+    g_mvol = 10; g_mbass = g_mtreble = 0;
+    cfg_parse(out);
+    CHECK(g_mvol == 4 && g_mbass == -2 && g_mtreble == 3);
+    reset();
+    strcpy(text, "mvol=11\nmbass=9\n");
+    cfg_parse(text);
+    CHECK(g_mvol == 10 && g_mbass == 0);
 
     // Damaged or unknown content is ignored, defaults stay
     reset();

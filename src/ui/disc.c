@@ -141,7 +141,6 @@ void disc_load(const char *path) {
     if (!has_cover) plain_label();
 }
 
-int disc_has_cover(void) { return has_cover; }
 
 void disc_forget(void) { art_path[0] = '\0'; }
 

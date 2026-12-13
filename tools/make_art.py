@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Draws NyaLauncy's XMB art as pixel art, using only the standard library.
+"""Draws NyaLauncy's XMB art (v1 look: the boot-splash face, glow and rings),
+using only the standard library.
 
   assets/ICON0.PNG  144x80   icon shown in the XMB game list
   assets/PIC1.PNG   480x272  background shown while the icon is selected
@@ -107,47 +108,121 @@ def lerp(a, b, t):
     return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
 
+# v1: the face from the boot splash (src/ui/intro.c), with Nya's glasses
+# as eyes. '#' = face, 'G' = lens, 'E' = pupil, 'M' = mouth.
+LOGO = [
+    "#.............#",
+    "##...........##",
+    "###.........###",
+    "####.......####",
+    "###############",
+    "###############",
+    "##GGGG###GGGG##",
+    "##GEGG###GGEG##",
+    "##GGGG###GGGG##",
+    "######M.M######",
+    "#######M#######",
+    ".#############.",
+    "..###########..",
+]
+DEEP = (0x0B, 0x07, 0x14)
+GLOW = (0xFF, 0x69, 0xB4)
+
+FONT.update({
+    "v": ["00000", "00000", "10001", "10001", "10001", "01010", "00100"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    ".": ["00000", "00000", "00000", "00000", "00000", "01100", "01100"],
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+})
+
+
+def blend(img, x, y, rgb, a):
+    """Mixes rgb over the pixel at (x, y); a from 0 to 1."""
+    if 0 <= x < img.w and 0 <= y < img.h and a > 0:
+        p = img.px[y * img.w + x]
+        img.px[y * img.w + x] = [int(p[i] + (rgb[i] - p[i]) * min(a, 1)) for i in range(3)] + [255]
+
+
+def logo_cells():
+    return [(c, r) for r, row in enumerate(CAT) for c, ch in enumerate(row) if ch != "."]
+
+
+def draw_logo(img, x0, y0, scale, glow):
+    """The face with a soft pink glow around it (glow = reach in pixels)."""
+    cells = logo_cells()
+    w, h = len(CAT[0]) * scale, len(CAT) * scale
+    centres = [(x0 + c * scale + scale / 2, y0 + r * scale + scale / 2) for c, r in cells]
+    for y in range(int(y0 - glow), int(y0 + h + glow)):
+        for x in range(int(x0 - glow), int(x0 + w + glow)):
+            d = min(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 for cx, cy in centres) - scale / 2
+            if 0 < d < glow:
+                blend(img, x, y, GLOW, 0.55 * (1 - d / glow) ** 2)
+    # the glow follows the face's outline; the face itself is classic Nya
+    draw_sprite(img, CAT, CAT_COLORS, x0, y0, scale)
+
+
+def ring(img, cx, cy, r, rgb, a, width=1.5):
+    for y in range(int(cy - r - 3), int(cy + r + 4)):
+        for x in range(int(cx - r - 3), int(cx + r + 4)):
+            d = abs(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 - r)
+            if d < width:
+                blend(img, x, y, rgb, a * (1 - d / width))
+
+
+def backdrop(img, cx, cy):
+    """Deep purple, lighter around (cx, cy), darker at the edges."""
+    far = ((img.w) ** 2 + (img.h) ** 2) ** 0.5 * 0.6
+    for y in range(img.h):
+        for x in range(img.w):
+            t = min(((x - cx) ** 2 + (y - cy) ** 2) ** 0.5 / far, 1)
+            img.set(x, y, lerp(BG2, DEEP, t ** 0.8))
+
+
+def petals_and_stars(img, seed, n, area):
+    import random
+    rnd = random.Random(seed)
+    x0, y0, x1, y1 = area
+    for i in range(n):
+        x, y = rnd.randint(x0, x1), rnd.randint(y0, y1)
+        if i % 3 == 0:                       # a sakura petal
+            col = (0xFF, 0xB0, 0xD8) if i % 2 else (0xF8, 0x90, 0xC0)
+            blend(img, x, y, col, 0.9); blend(img, x + 1, y, col, 0.9); blend(img, x, y + 1, col, 0.6)
+        else:                                # a star
+            blend(img, x, y, TEXT, rnd.uniform(0.25, 0.8))
+
+
 def make_icon():
     img = Image(144, 80)
-    # rounded card with a pink frame
+    backdrop(img, 40, 40)
+    petals_and_stars(img, 7, 26, (2, 2, 141, 77))
+    ring(img, 38, 40, 33, BLUE, 0.35)
+    draw_logo(img, 38 - 18 * 3 // 2, 40 - 15 * 3 // 2, 3, 7)
+    draw_text(img, "Nya", 76, 30, 2, lambda i: PINK)
+    draw_text(img, "Launcy", 76, 48, 1, lambda i: TEXT)
+    # a small v1 tag
+    img.rect(120, 47, 19, 11, PINK)
+    draw_text(img, "v1", 123, 49, 1, lambda i: DEEP)
+    # rounded corners
     for y in range(80):
         for x in range(144):
-            cx = min(x, 143 - x)
-            cy = min(y, 79 - y)
-            if cx < 4 and cy < 4 and (4 - cx) ** 2 + (4 - cy) ** 2 > 17:
-                continue
-            edge = cx < 2 or cy < 2
-            img.set(x, y, PINK if edge else lerp(BG2, BG, y / 79))
-    # Nya, centered, and the name below
-    scale = 3
-    cw = len(CAT[0]) * scale
-    draw_sprite(img, CAT, CAT_COLORS, (144 - cw) // 2, 6, scale)
-    name, ts = "NyaLauncy", 2
-    draw_text(img, name, (144 - text_width(name, ts)) // 2, 56, ts,
-              lambda i: PINK if i < 3 else TEXT)
+            cx, cy = min(x, 143 - x), min(y, 79 - y)
+            if cx < 5 and cy < 5 and (5 - cx) ** 2 + (5 - cy) ** 2 > 26:
+                img.set(x, y, (0, 0, 0), 0)
     return img
 
 
 def make_background():
     img = Image(480, 272)
-    for y in range(272):
-        row = lerp(BG2, BG, y / 271)
+    cx, cy = 360, 136
+    backdrop(img, cx, cy)
+    for y in range(0, 272, 2):               # faint scan lines
         for x in range(480):
-            img.set(x, y, row)
-    # faint grid, like the launcher's text cells
-    for y in range(0, 272, 8):
-        for x in range(0, 480, 2):
-            img.set(x, y, lerp(img.px[y * 480 + x][:3], LINE, 0.25))
-    # a few twinkles
-    for (x, y) in [(40, 30), (120, 70), (210, 24), (300, 50), (70, 200), (180, 230), (260, 180)]:
-        for d in range(-2, 3):
-            img.set(x + d, y, LINE)
-            img.set(x, y + d, LINE)
-        img.set(x, y, BLUE)
-    # big Nya on the right
+            blend(img, x, y, DEEP, 0.18)
+    petals_and_stars(img, 3, 140, (0, 0, 479, 271))
+    for r, a in ((84, 0.45), (104, 0.25), (126, 0.12)):     # rings of light, like the boot
+        ring(img, cx, cy, r, BLUE if r == 70 else PINK, a)
     scale = 8
-    x0, y0 = 480 - len(CAT[0]) * scale - 28, 272 - len(CAT) * scale - 30
-    draw_sprite(img, CAT, CAT_COLORS, x0, y0, scale)
+    draw_logo(img, cx - 18 * scale // 2, cy - 15 * scale // 2, scale, 22)
     return img
 
 

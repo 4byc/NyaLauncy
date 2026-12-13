@@ -3,6 +3,7 @@
 // Startup: find where we live, load settings, decide on safe mode, reach the
 // real Memory Stick, auto-start the last game, then show the main menu.
 #include <pspkernel.h>
+#include "version.h"
 #include <pspdebug.h>
 #include <pspctrl.h>
 #include <pspdisplay.h>
@@ -17,7 +18,7 @@
 #include "intro.h"
 #include "fsutil.h"
 
-PSP_MODULE_INFO("NyaLauncy", 0, 1, 99);
+PSP_MODULE_INFO("NyaLauncy", 0, NYA_MAJOR, NYA_MINOR);
 PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 
 #define printf ui_printf

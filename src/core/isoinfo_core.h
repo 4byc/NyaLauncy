@@ -31,7 +31,5 @@ int iso_find_file(iso_read_fn rd, void *ctx, const char *name, unsigned int *off
 // One part of an EBOOT.PBP.
 enum { PBP_SFO, PBP_ICON0, PBP_ICON1, PBP_PIC0, PBP_PIC1, PBP_SND0, PBP_PSP };
 int pbp_find_entry(iso_read_fn rd, void *ctx, int entry, unsigned int *off, unsigned int *size);
-int iso_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
-int pbp_find_icon(iso_read_fn rd, void *ctx, unsigned int *off, unsigned int *size);
 
 #endif

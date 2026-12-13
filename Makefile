@@ -1,7 +1,7 @@
 TARGET = nyalauncy
 # Sources by folder (see README "Project layout")
 UI      = ui icon intro search work shot fx disc
-SCREENS = home music games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd
+SCREENS = home music games saves transfer gameplug homebrew files plugins settings power sysinfo usb nerd devtools
 SYSTEM  = config bootmode arkset fsutil sound preview player lang sctrl_stub
 CORE    = config_core id3_core isoinfo_core plugins_core library_core crc32_core
 
@@ -22,6 +22,9 @@ EXTRA_TARGETS = EBOOT.PBP
 # EFAWARE tells ARK this app handles the PSP Go internal storage itself, so it
 # is started as a Memory Stick app and ms0: stays the real Memory Stick.
 SFOFLAGS = -d EFAWARE=1
+# 52 MB of RAM on the PSP Go/Slim (instead of 24): room for songs read
+# ahead for USB mode.
+PSP_LARGE_MEMORY = 1
 PSP_EBOOT_TITLE = NyaLauncy
 PSP_EBOOT_ICON = assets/ICON0.PNG
 PSP_EBOOT_PIC1 = assets/PIC1.PNG

@@ -16,6 +16,7 @@
 #include "shot.h"
 #include "fx.h"
 #include "player.h"
+#include <malloc.h>
 #include "lang.h"
 #include "config.h"
 #include "sound.h"
@@ -177,7 +178,27 @@ static unsigned int prev_buttons = 0;
 // Returns the buttons pressed since the last call. Also handles the global
 // L+R USB toggle, runs the animation, and reports UI_REDRAW when the screen
 // must be redrawn.
+// Developer tools: RAM and the songs kept for USB, on the divider above the
+// footer, refreshed twice a second.
+static int dbg_overlay;
+int  ui_debug_overlay(void) { return dbg_overlay; }
+void ui_set_debug_overlay(int on) { dbg_overlay = on; }
+
+static void debug_overlay_tick(void) {
+    static int n;
+    if (!dbg_overlay || ++n % 30) return;
+    struct mallinfo mi = mallinfo();
+    int x = pspDebugScreenGetX(), y = pspDebugScreenGetY();
+    pspDebugScreenSetXY(UI_COLS - 34, UI_ROW_FOOTER - 1);
+    ui_color(COL_WARN, COL_BG);
+    printf(" heap %5uK sys %5uK usb %d ",
+           (unsigned)(mi.uordblks >> 10), (unsigned)(sceKernelMaxFreeMemSize() >> 10), player_cached());
+    normal();
+    pspDebugScreenSetXY(x, y);
+}
+
 unsigned int ui_read_pressed(void) {
+    debug_overlay_tick();
     SceCtrlData pad;
     // Started from the XMB, something (a plugin such as leda.prx, or the
     // system) can switch the stick back to digital-only after our start.
@@ -362,7 +383,7 @@ void ui_header(const char *title) {
 
     pspDebugScreenSetXY(0, 0);
     ui_color(COL_ACCENT, COL_BG); printf(" /\\_/\\   ");
-    ui_color(COL_DIM, COL_BG);    printf("NyaLauncy " NYA_VERSION);
+    ui_color(COL_DIM, COL_BG);    printf("NyaLauncy");
 
     // The screen title sits big next to Nya's face; the app name stays small
     pspDebugScreenSetXY(0, 1);

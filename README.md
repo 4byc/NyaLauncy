@@ -17,14 +17,16 @@
 
 # NyaLauncy
 
-A small, text-based launcher for the **PSP Go**, built for the **ARK** custom
-firmware. Games, homebrew, plugins, files and save data in one place, with a
-colored ASCII theme, little chiptune sounds, and **Nya the NerdCat**, an
-animated mascot with opinions.
+A small launcher for the **PSP Go**, built for the **ARK** custom firmware.
+Games, homebrew, music, plugins, files and save data in one place, with a
+home screen of game cards, four themes that each give **Nya the NerdCat**
+her own look and weather, little chiptune sounds, and a boot animation.
 
+- A **home screen like a modern console**: your last games as cards, everything else as round icons
 - Your ISOs listed by their **real titles**, with favorites, categories and play stats
-- **Plugin manager**, **file manager** and **save data backup**, no PC needed
-- Hold **L+R** for USB from any screen
+- A **music player** for your MP3s that keeps playing while you browse, even with USB on
+- **Plugin manager**, **file manager** (with locks) and **save data backup**, no PC needed
+- Hold **L+R** for USB from any screen; the analog stick works everywhere
 - Boots straight into NyaLauncy if you want it to
 - **English and Bahasa Indonesia**
 - Never touches the firmware, and backs up every settings file before changing it
@@ -33,84 +35,78 @@ animated mascot with opinions.
 
 ## Screenshots
 
-| English | Bahasa Indonesia |
+| Home | Games |
 |:---:|:---:|
-| <img src="docs/screenshots/main-menu.png" alt="Main menu in English" width="400"> | <img src="docs/screenshots/main-menu-id.png" alt="Main menu in Indonesian" width="400"> |
-| <img src="docs/screenshots/nerd-mode.png" alt="Nerd Mode in English" width="400"> | <img src="docs/screenshots/nerd-mode-id.png" alt="Nerd Mode in Indonesian" width="400"> |
+| <img src="docs/screenshots/home.png" alt="Home with game cards and icons" width="400"> | <img src="docs/screenshots/games.png" alt="Game list with the game's picture" width="400"> |
+| **Nerd Mode** | **Nerd Mode with music** |
+| <img src="docs/screenshots/nerd-mode.png" alt="Nerd Mode: analog clock and Professor Nya" width="400"> | <img src="docs/screenshots/nerd-music.png" alt="Nerd Mode playing a song on a spinning record" width="400"> |
 
 <p align="center">
-  <img src="docs/screenshots/xmb.png" alt="NyaLauncy's pixel-art icon in the XMB"><br>
+  <img src="docs/screenshots/xmb.png" alt="NyaLauncy's icon in the XMB"><br>
   <sub>Nya's icon in the XMB</sub>
 </p>
 
 ## Features
 
-- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. START switches the **sort** between that order, A-Z (Left/Right jump by letter), size and newest added. The same game twice (same disc ID and title) is listed once; the second copy still shows under its storage category. Below the list: disc ID, file, and **play statistics** (times played, last played). Titles are kept in a small cache (`NYALIB.TXT`), so the list opens fast and only new or changed ISOs are read again. Games are launched through ARK's Inferno ISO driver, following ARK-4's own launcher code. (CSO/ZSO files are compressed, so they keep their file name.)
-- **Game page.** Press △ on a game for its details and saves, plus: play, pin, **CPU speed for this game only** (a per-game line in ARK's `SETTINGS.TXT`, so it also works from the XMB), **back up its saves** (to `PSP/SAVEDATA_BACKUP/<ID>_<date-time>/`), **restore** a backup (the current saves are backed up first), and **copy or move** the game between internal storage and the Memory Stick. Copying checks free space and battery, can be cancelled with O, and is checked by size; a move deletes the original only after that check.
-- **Homebrew & PS1.** Lists every `EBOOT.PBP` under `PSP/GAME/` with its real title, sorted A-Z and tagged `PS1` or `PSN` when it is one. Homebrew, PS1 (POPS) and PSN games are each launched the way ARK's own launcher does it.
-- **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move (cut and paste) and delete files and folders; copy a save to the other storage as a backup, or delete it. Save data shows each game's real title and size. Deleting always asks again; nothing is ever overwritten; the `PSP` folder and its system folders, ARK's folder and NyaLauncy's own folder are protected; and nothing is changed while USB is on. Deliberately small: no rename, new folder or file viewer (the XMB does those).
-- **Plugin Manager.** Turns ARK plugins on and off by editing `PLUGINS.TXT`. Only the lines you toggle are rewritten. Comments, unknown lines and line endings are kept, and the old file is backed up to `PLUGINS.BAK` before every save.
-- **USB Connection.** Hold **L+R** for about a second on any screen to mount the PSP storage on your PC. USB stays on while you move around the launcher and is turned off automatically when you launch something or exit. Saving is blocked while USB is on, so the PC and the PSP never write to the storage at the same time. On the USB Connection screen, Nya shows the state: asleep when USB is off, looking around while waiting for the PC, and hauling boxes between the PSP and the PC once linked, with a timer. The PSP cannot see which files the PC copies, so this means "connected", not "copying now".
-- **Dashboard.** The main menu shows game, homebrew and plugin counts, storage and battery bars (with time left, and a note when the M2 is not found), the **last played game** (press □ to start it), a description of the selected item, rotating tips, and Nya with remarks that scroll like a news ticker when they are long.
-- **Nerd Mode.** A calm screen with a big ASCII clock, the date, battery and USB state, and Nya dozing over a book. Hold **SELECT** for a second on any screen, pick it in Settings, or let it start by itself after a chosen idle time. Tap any button **3 times** quickly to leave, so a stray touch does not close it.
-- **System Info.** Live model, firmware, CPU and bus/GPU clocks, free RAM, storage, and battery charge, time left, voltage and temperature. The PSP has no CPU/GPU load counter, so clock speeds are shown instead.
-- **Power.** Open ARK's own launcher (`VBOOT.PBP`, which has its file browser, FTP and Recovery), exit to the XMB, restart the PSP, sleep or shut down. Restart, sleep and shut down ask for a second X press. **Reload NyaLauncy** (restart the launcher after copying a new build) is listed only in Developer Mode.
-- **Developer Mode.** Settings → System → Developer Mode. Off by default. When on, the header shows a yellow `DEV` tag and Power lists **Reload NyaLauncy**, for testing new builds without restarting the PSP.
-- **Game CPU speed.** ARK default, 222, 266, 300 or 333 MHz, saved to the `cpuclock` line of ARK's `SETTINGS.TXT` (backed up to `SETTINGS.BAK` first).
-- **Boot into NyaLauncy.** Like ARK's own launcher: the PSP turns on straight into NyaLauncy. NyaLauncy is installed as ARK's `VBOOT.PBP` (ARK's menu is kept as `VBOOT_ARKMENU.PBP`) and the `launcher` line of `SETTINGS.TXT` is turned on. *Restart to XMB* in Power gives one boot into the XMB, and an updated `PSP/GAME/NyaLauncy` copy is installed automatically.
-- **Auto-start last game.** When enabled, NyaLauncy starts the last played game after a 3-second countdown; any button cancels.
-- **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so ARK starts it as a Memory Stick app and `ms0:` stays the real Memory Stick even when the launcher lives on internal storage. If it is opened in redirected mode anyway, it restarts itself once to fix that.
-- **Clock reset warning.** A completely flat battery resets the PSP clock. NyaLauncy remembers the last plausible date; if the clock is suddenly before 2024 or earlier than that date, it shows a warning (set the time in XMB > Settings > Date & Time) and does not record wrong dates in the play statistics.
-- **Languages.** English (default) and Bahasa Indonesia, switched in Settings.
-- **XMB icon and background.** Pixel-art Nya with her glasses, drawn by `tools/make_art.py` (standard Python only). `tools/make_promo.py` turns the screenshots in `docs/screenshots` into the promo images in `docs/promo` (English and Indonesian, 1600x900).
-- **Sound.** Small chiptune effects for moving, confirming, going back and warnings, and a meow from Nya when NyaLauncy opens or wakes up. All made in code, no audio files. Turn them off in Settings → Display & Sound.
+- **Home.** A row of **game cards**: the games you played last, newest first, and an *All games* card at the end. The selected card is bigger and framed, with its title, play count and storage under it. Below, **round icons** for Homebrew, Music, Files, Plugins, Settings and Power. Left/Right move along a row, Up/Down switch rows. Starting a game always asks for a second press, so a stray button never launches one. Nya sits in the header and comments on things; tips rotate on the status line.
+- **Boot animation.** A point of light grows, pixels stream in and settle into Nya's face, the logo flashes with a ring of light, then the theme's own Nya scene plays: Professor Nya closes her book, Dreamer Nya wakes up on the moon, Tea Nya sips her ocha, Hacker Nya types the boot command. About 4 seconds; any button skips it; off in Settings.
+- **Themes.** Classic, Midnight, Sakura and Matrix. Each has its colors and its own weather around Nya: twinkling stars, fireflies, falling sakura petals or green rain. *Reduce motion* turns every animation off.
+- **Game browser.** Lists ISO/CSO/ZSO files in `ISO/` with their **real titles** read from each ISO's `PARAM.SFO`. **Categories** (L/R): All, Favorites, Internal, Memory Stick, and one per folder inside `ISO/` (e.g. `ISO/RPG/`). Press □ to **pin a favorite** (marked `*`, always on top); **recently played** games come next (marked `+`), then the rest A-Z. START switches the **sort**. Each game shows its icon and XMB picture, plays its menu music quietly (like the XMB), and has **play statistics**. Titles are kept in a small cache (`NYALIB.TXT`), so the list opens fast. Games are launched through ARK's Inferno ISO driver.
+- **Game page.** Press △ on a game for its details and saves, plus: play, pin, **CPU speed for this game only**, **back up** and **restore** its saves, and **copy or move** the game between internal storage and the Memory Stick (checked by size; a move deletes the original only after that check).
+- **Homebrew & PS1.** Every `EBOOT.PBP` under `PSP/GAME/` with its real title, tagged `PS1` or `PSN`, each launched the way ARK's own launcher does it.
+- **Music.** Plays the MP3s in `MUSIC/` (internal storage and Memory Stick, two folders deep) with the PSP's hardware decoder. Title, artist and album from the ID3 tags, a visualizer, progress, play modes (play through, repeat all, repeat one, shuffle) and what comes next. The music keeps playing while you browse, pauses in the game list so game previews can be heard, and keeps playing with USB on (the song is held in memory; the next one waits for USB to go off). Songs at 48 kHz are resampled smoothly to the PSP's 44.1 kHz. △ opens the sound panel: **volume, bass and treble** (remembered), **favorite songs** (marked `+`) with a Favorites view that plays only them, and a **sleep timer** (15 to 90 minutes) that fades the music out and stops it.
+- **Files.** A small file manager with three tabs (L/R): **Internal**, **Memory Stick** and **Save Data**. Copy, move and delete files and folders; copy a save to the other storage. **Lock** anything you want to keep safe (`[L]`, saved in `LOCKS.TXT`): it cannot be deleted or moved until you unlock it, and neither can a folder holding it. The `PSP` system folders, ARK's folder and NyaLauncy's own folder are protected; they can be unlocked after a warning, until you leave Files. Deleting always asks again, nothing is ever overwritten, and nothing is changed while USB is on.
+- **Plugin Manager.** Turns ARK plugins on and off by editing `PLUGINS.TXT`. Only the lines you toggle are rewritten; the old file is backed up to `PLUGINS.BAK` before every save.
+- **USB.** Hold **L+R** for about a second on any screen; a bar fills under the clock while you hold. USB stays on while you move around and is turned off when you launch something or exit.
+- **Nerd Mode.** A calm standby screen: a big digital or analog clock, the date, battery and CPU, and the theme's Nya character (Professor, Dreamer, Tea or Hacker Nya) dreaming in a thought bubble. While music plays it shows a **spinning record** with the song's cover as its label (from the MP3's tag, `<song>.jpg`, or `cover.jpg`/`folder.jpg` in its folder), the song, a progress bar, and Nya with headphones. Hold **SELECT** for a second anywhere, or let it start after a chosen idle time. Tap any button **3 times** to leave.
+- **Screenshots.** **L+R+SELECT** saves a BMP to `PSP/SCREENSHOT/NyaLauncy/` on internal storage.
+- **System Info.** Model, firmware, the **analog stick as the PSP reads it**, CPU and bus clocks, free RAM, storage, and battery charge, time left, voltage and temperature.
+- **Developer tools.** With Developer Mode on (Settings → System): replay the boot animation, read the music log, a debug overlay with RAM use, clear the game title cache, and sound and theme effect tests. Power also lists **Reload NyaLauncy**.
+- **Power.** Open ARK's own launcher, exit (or restart) to the XMB, restart, sleep or shut down. Leaving shows what will happen with a short countdown, and O to stay; the music is stopped first.
+- **Boot into NyaLauncy.** The PSP turns on straight into NyaLauncy (installed as ARK's `VBOOT.PBP`; ARK's menu is kept as `VBOOT_ARKMENU.PBP`). *Restart to XMB* gives one boot into the XMB, and an updated `PSP/GAME/NyaLauncy` copy is installed automatically.
+- **Auto-start last game**, **game CPU speed**, **clock reset warning**, **Developer Mode** (Reload NyaLauncy in Power): see Settings.
+- **Memory Stick on the PSP Go.** NyaLauncy is marked `EFAWARE`, so `ms0:` stays the real Memory Stick even when the launcher lives on internal storage.
+- **XMB icon and background.** Nya's glowing face from the boot animation, with rings of light and petals, drawn by `tools/make_art.py` (standard Python only).
+- **Sound.** Small chiptune effects and a meow from Nya, all made in code. Off in Settings.
 
-Settings (language, sound, idle time, auto-start, recently played, favorites and play statistics) are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.
+Settings are saved in `NYALAUNCY.CFG` next to `EBOOT.PBP`.
 
 ## Extras
 
-- **Screen mirroring to a PC over USB** with the RemoteJoyLite plugin: works on a PSP Go without Wi-Fi, switched on and off from NyaLauncy's Plugins screen. Step-by-step guide: **[docs/MIRRORING.md](docs/MIRRORING.md)**.
+- **Recommended plugins, their authors, and a button setup where nothing clashes** (screenshots, cheats, save states, overlay): **[docs/PLUGINS.md](docs/PLUGINS.md)**.
+- **Screen mirroring to a PC over USB** with the RemoteJoyLite plugin, switched on and off from NyaLauncy's Plugins screen. Guide: **[docs/MIRRORING.md](docs/MIRRORING.md)**.
 
 ## Menu layout
 
 ```
-Main menu            Settings (△)
-  Game                 Display & Sound >
-  Homebrew               Sound            On / Off
-  Files                  Language         English / Bahasa Indonesia
-  Plugins                Nap after        Off / 30 s / 1 min / 5 min
-  Settings               Nerd Mode        (hold SELECT)
-                       Games >
-                         Game CPU speed   ARK default / 222-333 MHz
-                         Auto-start last game
-                       System >
-                         Boot into NyaLauncy
-                         USB Connection   (hold L+R)
-                         System Info
-                         Developer Mode   (shows Reload in Power)
-                       Power              (START)
-                         Open ARK launcher / Exit to XMB /
-                         Restart / Sleep / Shut down
+Home                         Settings (△)
+  [game] [game] [All games]    Appearance   theme, language, intro, reduce motion
+  Homebrew  Music  Files       Sound        sound effects
+  Plugins   Settings  Power    Games        game CPU speed, auto-start, previews
+                               Nya & sleep  Nerd Mode, nerd clock, nap time
+                               System       boot into NyaLauncy, USB, System Info,
+                                            Developer Mode
+                               Power        (START)
 ```
 
 ## Controls
 
 | Screen | Button | Action |
 |---|---|---|
-| Everywhere | Up / Down | Move the cursor |
-| Everywhere | hold L + R (1 s) | Toggle USB connection. The header shows `USB ON`, then `USB mm:ss` (time linked to the PC) on every screen. A quick press does nothing, so plugin combos like L+R+START do not switch USB on |
-| Everywhere | hold SELECT | Nerd Mode |
-| Main menu | X | Open the selected item |
-| Main menu | △ / START | Shortcut to Settings / Power |
-| Main menu | □ | Start the last played game |
-| Game | X / □ / L R / △ / START / ← → / O | Play / Pin favorite / Previous, next category / Game page / Sort / Page up/down (A-Z: jump by letter) / Back |
-| Game page | X / O | Choose (play, pin, CPU speed, back up, restore, copy, move, read all titles again) / Back |
+| Everywhere | D-pad / analog stick | Move (the stick moves faster the further you push it) |
+| Everywhere | hold L + R (1 s) | USB on / off |
+| Everywhere | L + R + SELECT | Screenshot |
+| Everywhere | hold SELECT (1 s) | Nerd Mode |
+| Home | ← → / ↑ ↓ | Move along a row / switch rows |
+| Home | X (twice on a game) | Open, or start the game |
+| Home | □ (twice) | Continue the last game |
+| Home | △ / START | Settings / Power |
+| Game | X / □ / L R / △ / START / O | Play / Pin / Category / Game page / Sort / Back |
 | Homebrew | X / △ / O | Launch / Rescan / Back |
-| Files | X / △ / L R / O | Open folder / Actions (copy, cut, paste, delete) / Switch tab / Up one folder, or back |
-| Plugin Manager | X / START / O | Toggle on/off / Save / Back (asks if there are unsaved changes) |
-| Settings | X / O or △ | Open or change / Back |
-| USB Connection | X / O | Toggle USB / Back (USB stays as it is) |
-| Power | X / O | Select (press X twice for restart, sleep and shut down) / Back |
+| Music | X / □ / L R / △ / START / O | Play / Pause / Previous, next / Sound panel (favorite, show, mode, volume, bass, treble, sleep) / Stop / Back (music keeps playing) |
+| Files | X / △ / L R / O | Open folder / Actions (copy, cut, paste, delete, lock) / Tab / Up, or back |
+| Plugin Manager | X / START / O | Toggle / Save / Back |
+| Power | X / O | Select (twice for restart, sleep, shut down, restart to XMB) / Back |
 | Nerd Mode | any button 3x | Wake Nya up |
 
 Plugin changes take effect after you restart the PSP.
@@ -229,27 +225,34 @@ gcc -Isrc/core tests/test_isoinfo.c src/core/isoinfo_core.c -o test_isoinfo && .
 ```
 src/
   main.c, app.h   startup and launcher-wide helpers
+  version.h       the version number (one place)
   ui/             look and feel: theme, header, frames, lists, notes, animation,
-                  game pictures, intro, search keyboard, progress screens
+                  game pictures, boot intro, theme effects, record, screenshots,
+                  search keyboard, progress screens
   screens/        one file per screen: home, games (+ saves, transfer, gameplug),
-                  homebrew, files, plugins, settings, power, sysinfo, usb, nerd
+                  homebrew, music, files, plugins, settings, power, sysinfo,
+                  usb, nerd
   system/         settings file, ARK boot mode and SETTINGS.TXT, file helpers,
-                  sound, game music preview, languages, ARK import stub
+                  sound, game music preview, music player, languages, ARK stub
   core/           PSP-free code tested on the PC: NYALAUNCY.CFG, NYALIB.TXT,
-                  PLUGINS.TXT, ISO/PBP reading, CRC-32
+                  PLUGINS.TXT, ISO/PBP reading, ID3 tags, CRC-32
 tests/            PC tests for src/core (bash tests/run.sh)
 assets/           ICON0 and PIC1 of NyaLauncy itself
 docs/             FAQ, UI notes, screenshots, promo images
-tools/            helper scripts (promo images)
+tools/            helper scripts (XMB art, promo images)
 ```
 
 | File | Purpose |
 |---|---|
 | `ui/ui.c` | Theme colors, header with live battery, footer legend, pixel frames, tabs, list cursor, notes, animations (see [docs/UI.md](docs/UI.md)) |
 | `ui/icon.c` | ICON0 / PIC1 of games, decoded with stb_image and drawn next to the text |
+| `ui/intro.c` | Boot animation and each theme's Nya scene |
+| `ui/fx.c` | Theme effects: stars, fireflies, petals, green rain |
+| `ui/disc.c` | Spinning record with the song's cover (Nerd Mode) |
 | `ui/work.c` | Progress screens with Nya animated, and the result screen |
 | `screens/games.c` | Game list with tabs and side panel, game page, launching ISOs |
 | `screens/settings.c` | Settings in two panes: categories and their settings |
+| `system/player.c` | Music player: MP3 decoding, resampling, play modes |
 | `system/preview.c` | Game music preview (SND0.AT3 through the PSP's ATRAC codec) |
 | `system/bootmode.c` | Boot into NyaLauncy as ARK's launcher (install, restore, refresh) |
 | `core/*_core.c` | File formats and checks, host-testable |

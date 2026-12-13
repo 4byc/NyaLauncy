@@ -3,7 +3,7 @@
 
 #include <psptypes.h>
 
-#define NYA_VERSION "v0.99m"
+#include "version.h"            // NYA_VERSION
 
 // Color themes (0x00BBGGRR), picked in Settings > Display & Sound and
 // saved as theme= in NYALAUNCY.CFG. Every screen uses the COL_ names.
@@ -94,6 +94,9 @@ void ui_tabs(const char *const *names, int count, int sel, int n_sel);
 void ui_marquee(int x, int y, int width, const char *text, int offset);
 void ui_color(u32 fg, u32 bg);
 void ui_wait_button(void);
+// Developer tools: a line with RAM use over the footer.
+int  ui_debug_overlay(void);
+void ui_set_debug_overlay(int on);
 
 // Today as YYYYMMDD from the PSP clock (0 if it cannot be read), and whether
 // that date looks right (see clock_plausible in config.h).

@@ -145,6 +145,20 @@ static void lib_load(void) {
     free(text);
 }
 
+// Developer tools: forget every title, so the next scan reads each ISO again.
+int games_forget_titles(void) {
+    if (usb_is_on()) return -1;
+    char path[PATH_LEN], bak[PATH_LEN];
+    lib_file(path, sizeof(path));
+    if (!path[0]) return -1;
+    fs_with_ext(path, ".BAK", bak, sizeof(bak));
+    sceIoRemove(path);
+    sceIoRemove(bak);
+    memset(&lib, 0, sizeof(lib));
+    lib_loaded = 0;
+    return 0;
+}
+
 // Saves the cache if it changed. Never while USB is on: the PC owns the storage then.
 static void lib_save(void) {
     if (!lib.dirty || usb_is_on()) return;
@@ -741,9 +755,21 @@ static void game_list(void) {
             ui_color(COL_TEXT, COL_BG);
             if (view_count == 0) {
                 pspDebugScreenSetXY(2, LIST_TOP);
-                if (cat == CAT_FAV)
+                if (cat == CAT_FAV) {
                     printf(L("No favorites yet.", "Belum ada favorit."));
-                else {
+                    ui_color(COL_DIM, COL_BG);
+                    pspDebugScreenSetXY(2, LIST_TOP + 2);
+                    printf(L("Press [] on a game to pin it:", "Tekan [] di game untuk pin:"));
+                    pspDebugScreenSetXY(2, LIST_TOP + 3);
+                    printf(L("pinned games stay on top.", "game pin selalu di atas."));
+                    pspDebugScreenSetXY(2, LIST_TOP + 5);
+                    printf(L("L/R: other tabs", "L/R: tab lain"));
+                } else if (game_count > 0) {        // games elsewhere, none here
+                    printf(L("No games here.", "Tidak ada game di sini."));
+                    ui_color(COL_DIM, COL_BG);
+                    pspDebugScreenSetXY(2, LIST_TOP + 2);
+                    printf(L("L/R: other tabs", "L/R: tab lain"));
+                } else {
                     printf(L("No ISO/CSO/ZSO in:", "Tidak ada ISO/CSO/ZSO di:"));
                     pspDebugScreenSetXY(2, LIST_TOP + 1); printf("ef0:/ISO  (internal)");
                     pspDebugScreenSetXY(2, LIST_TOP + 2); printf("ms0:/ISO  (Memory Stick)");

@@ -109,7 +109,129 @@ static unsigned char *whole;
 static int whole_size;
 static volatile int storage_busy;
 
-void player_storage_busy(int busy) { storage_busy = busy; }
+// Songs read into memory just before USB mode, so the music goes on while
+// the PC has the storage: the next few songs, in the order they will play.
+// The music thread takes them one by one; the rest are freed after USB.
+#define CACHE_MAX 4                 // ~15-20 min of music; more made USB slow to start
+static struct { int idx, size; unsigned char *buf; } cache[CACHE_MAX];
+static volatile int ncache, cache_ready;
+
+static void cache_drop(void) {
+    cache_ready = 0;
+    for (int i = 0; i < ncache; i++) if (cache[i].buf) { free(cache[i].buf); cache[i].buf = NULL; }
+    ncache = 0;
+}
+
+// The cached song after idx, or -1.
+static int cache_after(int idx) {
+    for (int i = 0; i + 1 < ncache; i++) if (cache[i].idx == idx) return cache[i + 1].idx;
+    return -1;
+}
+
+// Takes the cached copy of song idx (the caller frees it), or NULL.
+static unsigned char *cache_take(int idx, int *size) {
+    for (int i = 0; i < ncache; i++)
+        if (cache[i].idx == idx && cache[i].buf) {
+            unsigned char *b = cache[i].buf;
+            cache[i].buf = NULL; *size = cache[i].size;
+            return b;
+        }
+    return NULL;
+}
+
+static int next_index(int i, int forward);
+
+int player_cached(void) {
+    int n = 0;
+    for (int i = 0; i < ncache; i++) if (cache[i].buf) n++;
+    return n;
+}
+
+// ---------- volume, tone and sleep timer ----------
+static volatile int vol = 10, bass, treble;          // vol 0..10, tone -3..+3
+static volatile unsigned long long sleep_at;          // system time (us), 0 = off
+static volatile int sleep_min;
+static float fade = 1;                                // 1 = full, falls to 0 at the sleep time
+
+void player_set_volume(int v) { vol = v < 0 ? 0 : v > 10 ? 10 : v; }
+int  player_volume(void) { return vol; }
+void player_set_tone(int b, int t) {
+    bass = b < -3 ? -3 : b > 3 ? 3 : b;
+    treble = t < -3 ? -3 : t > 3 ? 3 : t;
+}
+int  player_bass(void) { return bass; }
+int  player_treble(void) { return treble; }
+void player_set_sleep(int minutes) {
+    sleep_min = minutes;
+    sleep_at = minutes > 0 ? sceKernelGetSystemTimeWide() + (unsigned long long)minutes * 60000000ULL : 0;
+}
+int  player_sleep_minutes(void) { return sleep_at ? sleep_min : 0; }
+int  player_sleep_left(void) {
+    if (!sleep_at) return 0;
+    unsigned long long now = sceKernelGetSystemTimeWide();
+    return now >= sleep_at ? 0 : (int)((sleep_at - now) / 1000000ULL);
+}
+
+// Volume, bass and treble on one block of 44.1 kHz stereo, and the slow
+// fade when the sleep timer runs out (about 5 s). Returns 0 when the fade
+// has reached silence: time to stop.
+static int out_volume = PSP_AUDIO_VOLUME_MAX;         // what the audio chip gets for this block
+
+static int shape(short *pcm, int frames) {
+    static float low[2], mid[2];                      // filter memories
+    int stop = 0;
+    if (sleep_at && sceKernelGetSystemTimeWide() >= sleep_at) {
+        fade -= frames / (44100.0f * 5);
+        if (fade <= 0) { fade = 0; stop = 1; }
+    }
+    // Volume and the sleep fade are done by the PSP's audio chip (the volume
+    // of the output call): scaling the samples ourselves made quiet music
+    // sound rough, like a robot.
+    float g = vol / 10.0f * fade;
+    out_volume = (int)(PSP_AUDIO_VOLUME_MAX * g * g);  // squared: sounds even to the ear
+    if (bass == 0 && treble == 0) return !stop;
+    float gb = bass * 0.35f, gt = treble * 0.3f;
+    // Boosting can clip, so the tone is mixed a little quieter
+    float pre = 1.0f / (1.0f + (gb > 0 ? gb : 0) + (gt > 0 ? gt : 0) * 0.5f);
+    for (int i = 0; i < frames; i++)
+        for (int c = 0; c < 2; c++) {
+            float x = pcm[i * 2 + c];
+            low[c] += 0.035f * (x - low[c]);          // below ~250 Hz
+            mid[c] += 0.45f * (x - mid[c]);           // the treble is what is above ~4 kHz
+            float y = (x + gb * low[c] + gt * (x - mid[c])) * pre;
+            pcm[i * 2 + c] = (short)(y > 32767 ? 32767 : y < -32768 ? -32768 : y);
+        }
+    return !stop;
+}
+
+void player_storage_busy(int busy) {
+    storage_busy = busy;
+    if (busy) cache_ready = 1;          // the songs read before are ready to use
+}
+
+int player_prefetch(void) {
+    cache_drop();
+    if (thread < 0 || cur < 0 || mode == PLAYER_REPEAT_ONE) return 0;
+    enum { KEEP_FREE = 3 << 20 };       // room left for USB, menus and pictures
+    int idx = upcoming, loaded = 0;
+    for (int k = 0; k < CACHE_MAX && idx >= 0; k++) {
+        SceUID fd = sceIoOpen(tracks[idx], PSP_O_RDONLY, 0);
+        if (fd < 0) break;
+        int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
+        unsigned char *b = size > 0 ? malloc(size) : NULL;
+        void *spare = b ? malloc(KEEP_FREE) : NULL;      // does it still leave room?
+        if (!spare) { if (b) free(b); sceIoClose(fd); break; }
+        free(spare);
+        sceIoLseek32(fd, 0, PSP_SEEK_SET);
+        int ok = sceIoRead(fd, b, size) == size;
+        sceIoClose(fd);
+        if (!ok) { free(b); break; }
+        cache[ncache].idx = idx; cache[ncache].size = size; cache[ncache].buf = b;
+        ncache++; loaded++;
+        idx = next_index(idx, 1);
+    }
+    return loaded;
+}
 int  player_in_memory(void) { return whole != NULL; }
 
 static int fill(SceUID fd, int h) {
@@ -154,25 +276,37 @@ static void update_levels(const short *pcm, int samples, int ch) {
 }
 
 // Plays one track. Returns 1 when it ended, 0 when stopped or skipped.
-static int play_one(const char *path) {
-    // USB mode: the storage is the PC's; the next song waits for it
-    while (storage_busy && !quit_flag && request < 0) sceKernelDelayThread(100000);
-    if (quit_flag || request >= 0) return 0;
-    SceUID fd = sceIoOpen(path, PSP_O_RDONLY, 0);
-    if (fd < 0) { log_fail(path, 1, fd); return -1; }
-    int size = sceIoLseek32(fd, 0, PSP_SEEK_END);
-    int start = read_tag(fd);
-    whole = malloc(size);
-    if (whole) {
-        sceIoLseek32(fd, 0, PSP_SEEK_SET);
-        if (sceIoRead(fd, whole, size) == size) whole_size = size;
-        else { free(whole); whole = NULL; }
+static int play_one(int idx) {
+    const char *path = tracks[idx];
+    SceUID fd = -1;
+    int size, start;
+    int csize;
+    unsigned char *cached = storage_busy ? cache_take(idx, &csize) : NULL;
+    if (cached) {                       // read before USB mode: no storage needed
+        whole = cached; whole_size = size = csize;
+        int n = size < 8192 ? size : 8192;
+        id3_parse(whole, n, &meta);
+        start = id3_size(whole, n);
+    } else {
+        // USB mode: the storage is the PC's; the next song waits for it
+        while (storage_busy && !quit_flag && request < 0) sceKernelDelayThread(100000);
+        if (quit_flag || request >= 0) return 0;
+        fd = sceIoOpen(path, PSP_O_RDONLY, 0);
+        if (fd < 0) { log_fail(path, 1, fd); return -1; }
+        size = sceIoLseek32(fd, 0, PSP_SEEK_END);
+        start = read_tag(fd);
+        whole = malloc(size);
+        if (whole) {
+            sceIoLseek32(fd, 0, PSP_SEEK_SET);
+            if (sceIoRead(fd, whole, size) == size) whole_size = size;
+            else { free(whole); whole = NULL; }
+        }
     }
     static unsigned char mp3buf[MP3_BUF] __attribute__((aligned(64)));
     static unsigned char pcmbuf[PCM_BUF] __attribute__((aligned(64)));
     SceMp3InitArg arg = { start, size, mp3buf, sizeof(mp3buf), pcmbuf, sizeof(pcmbuf) };
     int h = sceMp3ReserveMp3Handle(&arg);
-    if (h < 0) { log_fail(path, 2, h); sceIoClose(fd); if (whole) { free(whole); whole = NULL; } return -1; }
+    if (h < 0) { log_fail(path, 2, h); if (fd >= 0) sceIoClose(fd); if (whole) { free(whole); whole = NULL; } return -1; }
     int ended = -1, frames = 0, r;
     if ((r = fill(fd, h)) < 0) log_fail(path, 3, r);
     else if ((r = sceMp3Init(h)) < 0) log_fail(path, 4, r);
@@ -231,8 +365,9 @@ static int play_one(const char *path) {
                     }
                     phase += step;
                     if (++filled == OUT_N) {
+                        if (!shape(out, OUT_N)) { quit_flag = 1; break; }   // the sleep timer
                         update_levels(out, OUT_N, 2);
-                        sceAudioOutputBlocking(och, PSP_AUDIO_VOLUME_MAX, out);
+                        sceAudioOutputBlocking(och, out_volume, out);
                         filled = 0;
                         if (quit_flag || request >= 0) break;
                     }
@@ -243,7 +378,7 @@ static int play_one(const char *path) {
             }
             if (filled > 0 && !quit_flag && request < 0) {    // the last bit of the song
                 memset(out + filled * 2, 0, (OUT_N - filled) * 4);
-                sceAudioOutputBlocking(och, PSP_AUDIO_VOLUME_MAX, out);
+                sceAudioOutputBlocking(och, out_volume, out);
             }
             ended = frames == 0 ? -1 : (!quit_flag && request < 0);
             while (sceAudioGetChannelRestLen(och) > 0) sceKernelDelayThread(1000);
@@ -251,14 +386,36 @@ static int play_one(const char *path) {
         }
     }
     sceMp3ReleaseMp3Handle(h);
-    sceIoClose(fd);
+    if (fd >= 0) sceIoClose(fd);
     if (whole) { free(whole); whole = NULL; }
     memset((void *)levels, 0, sizeof(levels));
     return ended;
 }
 
+// A playlist (e.g. the favorite songs): when set, only these play.
+static int plist[MAX_TRACKS], plist_n;
+
+void player_set_playlist(const int *idx, int n) {
+    plist_n = n < 0 ? 0 : n > MAX_TRACKS ? MAX_TRACKS : n;
+    for (int k = 0; k < plist_n; k++) plist[k] = idx[k];
+}
+
 static int next_index(int i, int forward) {
     if (track_count <= 0) return -1;
+    if (plist_n > 0) {
+        int k = 0;
+        while (k < plist_n && plist[k] != i) k++;
+        if (mode == PLAYER_SHUFFLE && plist_n > 1) {
+            int r;
+            do r = plist[rand() % plist_n]; while (r == i);
+            return r;
+        }
+        if (k == plist_n) return plist[0];          // not in the list: start it
+        int n = k + (forward ? 1 : -1);
+        if (n >= plist_n) return mode == PLAYER_NORMAL ? -1 : plist[0];
+        if (n < 0) n = plist_n - 1;
+        return plist[n];
+    }
     if (mode == PLAYER_SHUFFLE && track_count > 1) {
         int r;
         do r = rand() % track_count; while (r == i);
@@ -275,8 +432,10 @@ static int thread_main(SceSize args, void *argp) {
     int fails = 0;
     while (!quit_flag && cur >= 0) {
         pos_sec = 0; dur_sec = 0;
-        upcoming = next_index(cur, 1);
-        int ended = play_one(tracks[cur]);
+        if (cache_ready && !storage_busy) cache_drop();     // USB is off again
+        int planned = cache_ready ? cache_after(cur) : -1;  // keep to the songs read for USB
+        upcoming = planned >= 0 ? planned : next_index(cur, 1);
+        int ended = play_one(cur);
         if (ended < 0 && request < 0 && !quit_flag && ++fails >= 3) break;   // something is wrong: do not race through the list
         if (ended > 0) fails = 0;
         if (quit_flag) break;
@@ -284,6 +443,7 @@ static int thread_main(SceSize args, void *argp) {
         if (ended) cur = mode == PLAYER_REPEAT_ONE ? cur : upcoming;
     }
     cur = -1;
+    if (sleep_at && fade <= 0) { sleep_at = 0; fade = 1; }    // the timer did its job
     return 0;
 }
 
@@ -297,6 +457,7 @@ void player_stop(void) {
         thread = -1;
     }
     cur = -1; request = -1; paused = 0; pos_sec = dur_sec = 0;
+    cache_drop();
 }
 
 int player_play(int i) {
@@ -305,7 +466,7 @@ int player_play(int i) {
     if (thread >= 0 && cur >= 0) { request = i; paused = 0; return 0; }
     player_stop();
     if (!load_modules()) return -2;
-    quit_flag = 0; request = -1; paused = 0; cur = i;
+    quit_flag = 0; request = -1; paused = 0; cur = i; fade = 1;
     srand(sceKernelGetSystemTimeLow());
     thread = sceKernelCreateThread("nya_music", thread_main, 0x12, 0x8000, 0, NULL);
     if (thread < 0) { log_fail("music thread", 11, thread); cur = -1; return -3; }

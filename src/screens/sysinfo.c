@@ -87,6 +87,7 @@ static void draw(int full) {
     int model = kuKernelGetModel();
     ui_section(L("Device", "Perangkat"));
     printf(ROW "%s    \n", L("Model", "Model"), model_name(model));
+    printf(ROW "%s    \n", "NyaLauncy", NYA_VERSION);
     printf(ROW "%d.%d%d    \n", "Firmware", (fw >> 24) & 0xF, (fw >> 16) & 0xF, (fw >> 8) & 0xF);
     {   // the stick as the PSP reports it (128 = centre), to check it works
         SceCtrlData pad; int mode = -1;
