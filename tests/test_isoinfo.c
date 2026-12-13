@@ -61,6 +61,9 @@ int main(int argc, char **argv) {
         char title[64], cat[8];
         CHECK(pbp_get_info(file_read, f, title, sizeof(title), cat, sizeof(cat)) == 0);
         CHECK(!strcmp(title, "My Homebrew") && cat[0] == '\0');   // no CATEGORY key
+        char disc[16];
+        CHECK(pbp_get_string(file_read, f, "DISC_ID", disc, sizeof(disc)) == 0 && !strcmp(disc, "ULUS00000"));
+        CHECK(pbp_get_string(file_read, f, "CATEGORY", disc, sizeof(disc)) < 0);
         pbp[1] = 'X';
         rewind(f); fwrite(pbp, 1, 40 + sfo_len, f); fflush(f);
         CHECK(pbp_get_info(file_read, f, title, sizeof(title), cat, sizeof(cat)) == -2);

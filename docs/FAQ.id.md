@@ -42,8 +42,9 @@ NyaLauncy juga masuk safe mode dengan sendirinya.
 
 **Game aku tidak muncul di daftar.**
 Taruh file `.iso` / `.cso` di folder `ISO` di root memori. Folder di dalam `ISO`
-jadi kategori. Game PS1, game PSN, dan homebrew ditaruh di `PSP/GAME` dan muncul
-di menu **Homebrew**.
+jadi kategori. Game PS1 ditaruh di `PSP/GAME/<nama>/EBOOT.PBP` dan muncul di daftar
+game (tab **PS1**). Game PSN dan homebrew juga di `PSP/GAME` dan muncul di menu
+**Homebrew**.
 
 **Cara balik ke XMB biasa?**
 Menu Power (**START**) → Keluar / Restart ke XMB. Kalau kamu pakai *Boot ke
@@ -103,6 +104,15 @@ ketiduran di sebelah jam.
 MP3 di folder `MUSIC` di memori internal atau Memory Stick (sampai dua folder
 ke dalam). Supaya piringan di Nerd Mode bergambar, pakai MP3 yang punya sampul
 di tag-nya, atau taruh `cover.jpg` (atau `folder.jpg`) di folder lagunya.
+
+**Cara nonton ISO UMD Video? / Memori internal hilang setelah nonton film.**
+Taruh ISO UMD Video di `ISO/VIDEO`, lalu buka **Video** di Home. Kalau *Boot ke
+NyaLauncy* aktif, PSP restart sekali ke XMB; buka filmnya dari kolom **Video**.
+ARK lalu me-restart XMB dengan film di drive UMD virtual dan memutarnya. Selama
+film ada di sana, XMB menyembunyikan memori internal, jadi NyaLauncy tidak bisa
+dibuka. Untuk kembali: tahan POWER ke atas beberapa detik sampai PSP mati
+(jangan Shutdown dari menu SELECT, bisa freeze saat film terpasang), nyalakan lagi, lalu buka **Game > System Storage > NyaLauncy** sekali. Itu juga
+mengaktifkan lagi *Boot ke NyaLauncy* untuk start berikutnya.
 
 **Cara ambil screenshot?**
 Di NyaLauncy: **L+R+SELECT** (tersimpan di `PSP/SCREENSHOT/NyaLauncy/`). Di

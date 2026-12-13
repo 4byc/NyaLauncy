@@ -117,19 +117,31 @@ UiNote transfer_game(const Game *g, int move, int *changed) {
                  (unsigned)need_mb, (unsigned)f);
         return NOTE(NOTE_WARN, msg);
     }
-    if (!scePowerIsPowerOnline() && scePowerGetBatteryLifePercent() < 20)
-        return NOTE(NOTE_WARN, L("Battery under 20%: charge it before copying.", "Baterai di bawah 20%: cas dulu sebelum menyalin."));
+    if (BATTERY_LOW()) return BATTERY_LOW_NOTE;
 
     char dir[PATH_LEN], dst[PATH_LEN];
-    snprintf(dir, sizeof(dir), "%s/ISO", to);
-    sceIoMkdir(dir, 0777);
-    if (g->folder[0]) {
-        snprintf(dir, sizeof(dir), "%s/ISO/%s", to, g->folder);
+    // A PS1 game is a whole folder, PSP/GAME/<name>/ (EBOOT.PBP plus its
+    // memory card files); an ISO is one file inside ISO/ (or a sub-folder).
+    char src_dir[PATH_LEN] = "", dst_dir[PATH_LEN] = "";
+    if (g->ps1) {
+        snprintf(src_dir, sizeof(src_dir), "%s", g->path);
+        char *slash = strrchr(src_dir, '/');
+        if (!slash) return NOTE(NOTE_ERROR, L("Unexpected game path.", "Lokasi game tidak dikenal."));
+        *slash = '\0';
+        const char *name = strrchr(src_dir, '/');
+        snprintf(dst_dir, sizeof(dst_dir), "%s/PSP/GAME/%s", to, name ? name + 1 : src_dir);
+        snprintf(dst, sizeof(dst), "%s/EBOOT.PBP", dst_dir);
+    } else {
+        snprintf(dir, sizeof(dir), "%s/ISO", to);
         sceIoMkdir(dir, 0777);
+        if (g->folder[0]) {
+            snprintf(dir, sizeof(dir), "%s/ISO/%s", to, g->folder);
+            sceIoMkdir(dir, 0777);
+        }
+        const char *file = strrchr(g->path, '/');
+        snprintf(dst, sizeof(dst), "%s/%s", dir, file ? file + 1 : g->path);
     }
-    const char *file = strrchr(g->path, '/');
-    snprintf(dst, sizeof(dst), "%s/%s", dir, file ? file + 1 : g->path);
-    if (fs_exists(dst)) {
+    if (fs_exists(g->ps1 ? dst_dir : dst)) {
         static char msg[64];
         snprintf(msg, sizeof(msg), L("The %s already has this game.", "%s sudah punya game ini."),
                  g->internal ? "Memory Stick" : L("internal storage", "Memori internal"));
@@ -150,7 +162,33 @@ UiNote transfer_game(const Game *g, int move, int *changed) {
 
     work_begin(title, g->name, WORK_COPY, g->internal ? "INT" : "MS", g->internal ? "MS" : "INT");
     ui_footer(L("O cancel   (keep the PSP on)", "O batal   (jangan matikan PSP)"));
+    if (g->ps1) {
+        snprintf(dir, sizeof(dir), "%s/PSP", to);       sceIoMkdir(dir, 0777);
+        snprintf(dir, sizeof(dir), "%s/PSP/GAME", to);  sceIoMkdir(dir, 0777);
+        if (sceIoMkdir(dst_dir, 0777) < 0)
+            return work_done(NOTE(NOTE_ERROR, L("Could not make the game's folder.", "Folder game gagal dibuat.")));
+    }
     int r = copy_with_progress(g->path, dst, g->size);
+    if (g->ps1 && r == 0) {
+        // The rest of the folder: memory cards and other small files
+        SceUID d = sceIoDopen(src_dir);
+        if (d < 0) r = -8;
+        else {
+            SceIoDirent e;
+            memset(&e, 0, sizeof(e));
+            while (r == 0 && sceIoDread(d, &e) > 0) {
+                if (e.d_name[0] != '.' && strcasecmp(e.d_name, "EBOOT.PBP") != 0) {
+                    char a[PATH_LEN], b[PATH_LEN];
+                    snprintf(a, sizeof(a), "%s/%s", src_dir, e.d_name);
+                    snprintf(b, sizeof(b), "%s/%s", dst_dir, e.d_name);
+                    if (fs_copy_tree(a, b, NULL) < 0) r = -8;
+                }
+                memset(&e, 0, sizeof(e));
+            }
+            sceIoDclose(d);
+        }
+    }
+    if (g->ps1 && r != 0) fs_delete_tree(dst_dir, NULL);  // never leave half a game behind
     if (r == 1) return work_done(NOTE(NOTE_INFO, L("Cancelled. Nothing was changed.", "Dibatalkan. Tidak ada yang berubah.")));
     if (r == -9) return work_done(NOTE(NOTE_ERROR, L("Copy did not match the original; removed. Original is safe.",
                                                      "Salinan beda dengan aslinya, dihapus. File asli aman.")));
@@ -161,7 +199,7 @@ UiNote transfer_game(const Game *g, int move, int *changed) {
     }
     *changed = 1;
     if (!move) return work_done(NOTE(NOTE_OK, L("Copied and checked.", "Tersalin dan sudah dicek.")));
-    if (sceIoRemove(g->path) < 0)
+    if (g->ps1 ? fs_delete_tree(src_dir, NULL) < 0 : sceIoRemove(g->path) < 0)
         return work_done(NOTE(NOTE_WARN, L("Copied, but the original could not be deleted. Delete it in Files.", "Tersalin, tapi file asli gagal dihapus. Hapus lewat Files.")));
     if (cfg_rename_path(g->path, dst) > 0) cfg_save();     // keep recent, pin and play count
     return work_done(NOTE(NOTE_OK, L("Moved and checked.", "Dipindah dan sudah dicek.")));

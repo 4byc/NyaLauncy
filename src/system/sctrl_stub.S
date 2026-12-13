@@ -9,4 +9,5 @@
 	STUB_FUNC  0x5A35C948,sctrlSESetUmdFile
 	STUB_FUNC  0xBC939DC1,sctrlSESetBootConfFileIndex
 	STUB_FUNC  0x31C6160D,sctrlSESetDiscType
+	STUB_FUNC  0x2794CCF4,sctrlKernelExitVSH
 	STUB_END

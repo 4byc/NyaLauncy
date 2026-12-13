@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.01 (2026-12-13)
+
+- New **Video** on Home: the UMD Video ISOs in `ISO/VIDEO` with their titles and pictures. X (twice) puts the movie in the virtual UMD drive and goes to the XMB, where Sony's player plays it, as ARK's own menu does. With *Boot into NyaLauncy* on, the PSP restarts once into the XMB instead and tells you where the movie is in the Video column (ARK lists ISO/VIDEO there).
+- PS1 games are in the game list now: in *All games* (tagged `[PS1]`), in a new **PS1** tab, and under Internal / Memory Stick. Pin them, see them on Home, copy or move them between storages (the whole folder, memory cards included), and set a CPU speed or plugins for them by their disc ID. Homebrew lists only homebrew and PSN games.
+- Nothing can be started while USB is on: games, homebrew, and Restart / Shut down / Exit in Power. A copy from the PC is never cut off.
+- Save backup and restore, and pasting in Files, wait for the battery to be above 20% (or the charger).
+- Game pictures keep their shape: square PS1 icons are no longer stretched.
+- Titles written in capitals only are shown in normal case ("Warriors Orochi 2"); acronyms like GTA stay.
+- Credits: stb_image by Sean Barrett; a note that NyaLauncy was built with an AI coding assistant.
+
 ## v1.00
 
 The first big release. Everything since v0.44, in short:

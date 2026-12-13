@@ -49,7 +49,7 @@ static int game_count;
 
 // ---------- categories ----------
 // Fixed ones first, then one per folder found in ISO/ (on either storage).
-enum { CAT_ALL, CAT_FAV, CAT_INT, CAT_MS, CAT_FIXED };
+enum { CAT_ALL, CAT_FAV, CAT_INT, CAT_MS, CAT_PS1, CAT_FIXED };
 static char folders[MAX_CATS][32];
 static int folder_count;
 static int cat = CAT_ALL;
@@ -62,6 +62,7 @@ static const char *cat_name(int c) {
     case CAT_FAV: return L("Favorites", "Favorit");
     case CAT_INT: return L("Internal storage", "Memori internal");
     case CAT_MS:  return "Memory Stick";
+    case CAT_PS1: return "PS1";
     default:      return folders[c - CAT_FIXED];
     }
 }
@@ -72,7 +73,8 @@ static int in_cat(const Game *g, int c) {
     case CAT_FAV: return g->fav && !g->dup;
     case CAT_INT: return g->internal;
     case CAT_MS:  return !g->internal;
-    default:      return !g->dup && !strcasecmp(g->folder, folders[c - CAT_FIXED]);
+    case CAT_PS1: return g->ps1;
+    default:      return !g->dup && !g->ps1 && !strcasecmp(g->folder, folders[c - CAT_FIXED]);
     }
 }
 
@@ -101,9 +103,19 @@ static int psp_read(void *ctx, unsigned int off, void *buf, unsigned int len) {
 }
 
 // Plain ISOs only; CSO/ZSO are compressed and keep their file name for now.
+// A PS1 EBOOT.PBP gives its title from the PARAM.SFO inside.
 static void load_title(Game *g) {
     SceUID fd = sceIoOpen(g->path, PSP_O_RDONLY, 0);
     if (fd < 0) return;
+    if (g->ps1) {
+        char title[128];
+        if (pbp_get_info(psp_read, &fd, title, sizeof(title), NULL, 0) == 0) {
+            text_ascii(title);
+            if (strlen(title) >= 2) snprintf(g->name, sizeof(g->name), "%s", title);
+        }
+        sceIoClose(fd);
+        return;
+    }
     char title[128], id[16];
     if (iso_get_info(psp_read, &fd, title, sizeof(title), id, sizeof(id)) == 0) {
         text_ascii(title);
@@ -111,6 +123,43 @@ static void load_title(Game *g) {
         snprintf(g->id, sizeof(g->id), "%s", id);
     }
     sceIoClose(fd);
+}
+
+// Some titles are written in capitals only ("WARRIORS OROCHI 2"). For the
+// list they become "Warriors Orochi 2"; roman numerals (II, IV) and words
+// with only one or two letters and digits (3D, 2K) stay as they are. Titles with any small letter are kept.
+static void tidy_caps(char *s) {
+    for (const char *c = s; *c; c++) if (*c >= 'a' && *c <= 'z') return;
+    // Short words are usually acronyms (GTA, SMT, DOA) and stay in capitals,
+    // except these everyday ones; the small ones are lower case mid-title.
+    static const char *const common[] = { "THE", "AND", "OF", "FOR", "TO", "IN", "ON", "AT", "BY", "OR",
+        "A", "AN", "NO", "ACE", "APE", "GOD", "WAR", "DAY", "ONE", "TWO", "NEW", "ALL", "BIG", "RED", "OUT", "CAT" };
+    char *w = s;
+    int first = 1;
+    while (*w) {
+        while (*w && !((*w >= 'A' && *w <= 'Z') || (*w >= '0' && *w <= '9'))) w++;
+        if (!*w) break;
+        int after_apos = w > s && w[-1] == '\'';           // D'ARC -> D'Arc
+        char *e = w;
+        int letters = 0, digits = 0, roman = 1;
+        while ((*e >= 'A' && *e <= 'Z') || (*e >= '0' && *e <= '9')) {
+            if (*e >= 'A' && *e <= 'Z') letters++; else digits++;
+            if (*e != 'I' && *e != 'V' && *e != 'X') roman = 0;
+            e++;
+        }
+        int len = (int)(e - w), common_word = -1;
+        for (unsigned k = 0; k < sizeof(common) / sizeof(common[0]); k++)
+            if ((int)strlen(common[k]) == len && !strncmp(common[k], w, len)) common_word = (int)k;
+        int lower_rest;
+        if (roman) lower_rest = 0;                              // II, VII
+        else if (digits) lower_rest = letters >= 2;             // 3RD -> 3rd, PERSONA3; 3D stays
+        else if (after_apos || common_word >= 0) lower_rest = 1;
+        else lower_rest = letters > 3;                          // GTA, SMT stay
+        if (lower_rest) for (char *c = w + 1; c < e; c++) if (*c >= 'A' && *c <= 'Z') *c += 32;
+        if (!first && !after_apos && common_word >= 0 && common_word <= 11) *w += 32;   // "God of War"
+        first = 0;
+        w = e;
+    }
 }
 
 // ---------- title cache (NYALIB.TXT next to NYALAUNCY.CFG) ----------
@@ -229,6 +278,52 @@ static void scan_dir(const char *dir, const char *folder, int internal, int with
     sceIoDclose(d);
 }
 
+// PS1 games: every PSP/GAME/<folder>/EBOOT.PBP whose PARAM.SFO says
+// CATEGORY "ME". Homebrew and PSN games stay in Homebrew.
+static void scan_ps1(const char *root, int internal) {
+    SceUID d = sceIoDopen(root);
+    if (d < 0) return;
+    SceIoDirent ent;
+    memset(&ent, 0, sizeof(ent));
+    while (sceIoDread(d, &ent) > 0 && game_count < MAX_GAMES) {
+        if (FIO_S_ISDIR(ent.d_stat.st_mode) && ent.d_name[0] != '.' && strcmp(ent.d_name, app_self_dir()) != 0) {
+            Game *g = &games[game_count];
+            memset(g, 0, sizeof(*g));
+            snprintf(g->path, PATH_LEN, "%s/%s/EBOOT.PBP", root, ent.d_name);
+            SceIoStat st;
+            SceUID fd = sceIoGetstat(g->path, &st) >= 0 ? sceIoOpen(g->path, PSP_O_RDONLY, 0) : -1;
+            if (fd >= 0) {
+                char title[128], kind[8];
+                int ok = pbp_get_info(psp_read, &fd, title, sizeof(title), kind, sizeof(kind)) == 0 && !strcmp(kind, "ME");
+                sceIoClose(fd);
+                if (ok) {
+                    text_ascii(title);
+                    snprintf(g->name, sizeof(g->name), "%s", strlen(title) >= 2 ? title : ent.d_name);
+                    g->ps1 = 1;
+                    g->internal = internal;
+                    // The disc ID (e.g. SCUS94163) lets the game page set a CPU
+                    // speed and plugins for this game only.
+                    SceUID f2 = sceIoOpen(g->path, PSP_O_RDONLY, 0);
+                    if (f2 >= 0) {
+                        char id[16];
+                        if (pbp_get_string(psp_read, &f2, "DISC_ID", id, sizeof(id)) == 0)
+                            snprintf(g->id, sizeof(g->id), "%s", id);
+                        sceIoClose(f2);
+                    }
+                    g->size = (unsigned long long)st.st_size;
+                    const ScePspDateTime *c = &st.sce_st_ctime;
+                    g->added = lib_stamp(c->year, c->month, c->day, c->hour, c->minute, c->second);
+                    g->recent = recent_index(g->path);
+                    g->fav = fav_index(g->path) >= 0;
+                    game_count++;
+                }
+            }
+        }
+        memset(&ent, 0, sizeof(ent));
+    }
+    sceIoDclose(d);
+}
+
 // Sort orders, changed with START. SORT_SMART: favorites first (A-Z), then
 // recently played (newest first), then A-Z.
 enum { SORT_SMART, SORT_NAME, SORT_SIZE, SORT_ADDED, SORT_COUNT };
@@ -268,11 +363,14 @@ static void scan_games(int with_titles) {
     if (with_titles) lib_load();
     scan_dir("ef0:/ISO", NULL, 1, with_titles);
     if (!ms0_is_alias()) scan_dir("ms0:/ISO", NULL, 0, with_titles);
+    int iso_count = game_count;
+    scan_ps1("ef0:/PSP/GAME", 1);
+    if (!ms0_is_alias()) scan_ps1("ms0:/PSP/GAME", 0);
     if (with_titles) {
         // Forget games that are gone, then save what changed
         static const char *found[MAX_GAMES];
-        for (int i = 0; i < game_count; i++) found[i] = games[i].path;
-        if (game_count < MAX_GAMES) lib_prune(&lib, found, game_count);
+        for (int i = 0; i < iso_count; i++) found[i] = games[i].path;     // PS1 titles are not cached
+        if (game_count < MAX_GAMES) lib_prune(&lib, found, iso_count);
         lib_save();
     }
     // The same game twice (same disc ID and title, e.g. as ISO and CSO, or on
@@ -283,6 +381,7 @@ static void scan_games(int with_titles) {
             if (games[i].id[0] && !games[k].dup && !strcmp(games[i].id, games[k].id)
                 && !strcmp(games[i].name, games[k].name))
                 games[i].dup = 1;
+    for (int i = 0; i < game_count; i++) tidy_caps(games[i].name);
     if (with_titles) qsort(games, game_count, sizeof(Game), game_cmp);
     if (cat >= cat_count()) cat = CAT_ALL;
 }
@@ -314,6 +413,13 @@ static int launch_iso(Game *g) {
     LoadExecParam param;
     memset(&param, 0, sizeof(param));
     param.size = sizeof(param);
+    if (g->ps1) {           // as ARK's own menu does (eboot.cpp executePOPS)
+        param.args = strlen(g->path) + 1;
+        param.argp = (void *)g->path;
+        param.key  = "pops";
+        return sctrlKernelLoadExecVSHWithApitype(
+            g->internal ? APITYPE_POPS_EF : APITYPE_POPS_MS, g->path, &param);
+    }
     param.key  = "umdemu";
     param.argp = (void *)UMD_EBOOT_BIN;
     param.args = strlen(UMD_EBOOT_BIN) + 1;
@@ -331,6 +437,8 @@ int games_launch_path(const char *path) {
     memset(&g, 0, sizeof(g));
     snprintf(g.path, sizeof(g.path), "%s", path);
     g.internal = !strncmp(path, "ef0", 3);
+    const char *dot = strrchr(path, '.');
+    g.ps1 = dot && !strcasecmp(dot, ".PBP");
     return launch_iso(&g);
 }
 
@@ -338,6 +446,14 @@ void games_title_of(const char *path, char *out, int cap) {
     Game g;
     memset(&g, 0, sizeof(g));
     snprintf(g.path, sizeof(g.path), "%s", path);
+    const char *ext = strrchr(path, '.');
+    if (ext && !strcasecmp(ext, ".PBP")) {          // a PS1 game: title from its EBOOT
+        g.ps1 = 1;
+        snprintf(g.name, sizeof(g.name), "PS1");
+        load_title(&g);
+        snprintf(out, cap, "%s", g.name);
+        return;
+    }
     const char *file = strrchr(path, '/');
     snprintf(g.name, sizeof(g.name), "%s", file ? file + 1 : path);
     char *dot = strrchr(g.name, '.');
@@ -349,6 +465,7 @@ void games_title_of(const char *path, char *out, int cap) {
         cached_title(&g, &st);
         lib_save();
     } else load_title(&g);
+    tidy_caps(g.name);
     snprintf(out, cap, "%s", g.name);
 }
 
@@ -489,6 +606,7 @@ static int game_page(const Game *g, UiNote *out_note, int *changed) {
             case IT_BACKUP:
                 if (!has_id || total_saves == 0) { note = NOTE(NOTE_INFO, L("No saves to back up.", "Tidak ada save untuk di-backup.")); break; }
                 if (usb_is_on()) { note = USB_ON_NOTE; break; }
+                if (BATTERY_LOW()) { note = BATTERY_LOW_NOTE; break; }
                 {
                     save_progress_begin(L("Back up saves", "Backup save"), L("Backing up", "Mem-backup"), WORK_COPY);
                     int r = backup_saves(g->id);
@@ -611,7 +729,7 @@ static void draw_details(const Game *g, UiNote note) {
     char line[40], size[16];
     panel_line(row++, COL_ACCENT2, g->id[0] ? g->id : "---");
     size_str(g->size, size, sizeof(size));
-    snprintf(line, sizeof(line), "%s  %s", g->internal ? "INT" : "MS", size);
+    snprintf(line, sizeof(line), "%s%s  %s", g->ps1 ? "PS1 " : "", g->internal ? "INT" : "MS", size);
     panel_line(row++, COL_DIM, line);
     const PlayStat *s = stats_find(g->path);
     if (s && s->last > 0)
@@ -723,6 +841,13 @@ static void game_list(void) {
             else if (pick == PAGE_CHANGED) { rescan(&list, 0); note = page_note; }   // a copy or move: only new files are read
             dirty = 1;
         } else if (view_count == 0 && (p & PSP_CTRL_TRIANGLE)) { rescan(&list, 1); dirty = 1; }
+        // Never start a game while USB is on: the PC may still be copying
+        // files, and the game would cut the connection mid-way.
+        if (play && usb_is_on()) {
+            play = 0;
+            note = NOTE(NOTE_WARN, L("USB is on: wait for the PC to finish, then hold L+R.", "USB menyala: tunggu PC selesai, lalu tahan L+R."));
+            dirty = 1;
+        }
         if (play) {
             Game *g = &games[view[list.sel]];
             ui_header(L("Launching", "Menjalankan"));
@@ -778,7 +903,7 @@ static void game_list(void) {
                 for (int i = list.top; i < view_count && i < list.top + LIST_ROWS; i++) {
                     const Game *g = &games[view[i]];
                     char row[UI_COLS + 1];
-                    snprintf(row, sizeof(row), "%s%s", g->fav ? "* " : "", g->name);
+                    snprintf(row, sizeof(row), "%s%s%s", g->fav ? "* " : "", g->ps1 && cat != CAT_PS1 ? "[PS1] " : "", g->name);
                     ui_item_at(1, LIST_TOP + (i - list.top), LIST_W, i == list.sel, row);
                 }
                 draw_details(&games[view[list.sel]], note);

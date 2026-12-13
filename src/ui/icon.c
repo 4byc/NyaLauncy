@@ -54,6 +54,8 @@ int icon_load(int s, const char *path) {
     unsigned int off = 0, size = 0;
     int r = is_pbp ? pbp_find_entry(fd_read, &fd, kinds[s == PIC_PIC1].pbp_entry, &off, &size)
                    : iso_find_file(fd_read, &fd, kinds[s == PIC_PIC1].iso_name, &off, &size);
+    if (r < 0 && !is_pbp)               // a UMD Video keeps its pictures in UMD_VIDEO/
+        r = iso_find_in(fd_read, &fd, "UMD_VIDEO", kinds[s == PIC_PIC1].iso_name, &off, &size);
     if (r < 0 || size == 0 || size > kinds[s == PIC_PIC1].max) { sceIoClose(fd); return -3; }
     unsigned char *png = malloc(size);
     if (!png) { sceIoClose(fd); return -4; }
@@ -86,13 +88,25 @@ void icon_draw(int s, int x, int y, int w, int h) {
     u32 *vram = (u32 *)((u32)top | 0x40000000);       // uncached
     const unsigned char *px = slots[s].px;
     int iw = slots[s].w, ih = slots[s].h;
+    // Keep the picture's shape: a square PS1 icon is not stretched to the
+    // 144x80 box of a PSP one, it is centered with the background around it.
+    int dw = w, dh = h;
+    if (px && iw > 0 && ih > 0) {
+        if (iw * h > ih * w) dh = ih * w / iw;      // wider than the box
+        else dw = iw * h / ih;                      // taller (or the same)
+        if (dw < 1) dw = 1;
+        if (dh < 1) dh = 1;
+    }
+    int ox = (w - dw) / 2, oy = (h - dh) / 2;
     for (int j = 0; j < h; j++) {
         if (y + j < 0 || y + j >= 272) continue;
         u32 *row = vram + (y + j) * stride + x;
         for (int i = 0; i < w; i++) {
             if (x + i < 0 || x + i >= 480) continue;
             if (px) {
-                int sx = i * iw / w, sy = j * ih / h;
+                int ii = i - ox, jj = j - oy;
+                if (ii < 0 || jj < 0 || ii >= dw || jj >= dh) { row[i] = 0xFF000000 | COL_BG; continue; }
+                int sx = ii * iw / dw, sy = jj * ih / dh;
                 row[i] = over_bg(px + (sy * iw + sx) * 4);
             } else {
                 int edge = i == 0 || j == 0 || i == w - 1 || j == h - 1;

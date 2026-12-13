@@ -9,6 +9,7 @@
 // and its system folders, ARK's folder and NyaLauncy's own folder cannot be
 // deleted or moved; nothing is written while USB is on.
 #include <pspkernel.h>
+#include <psppower.h>
 #include <pspdebug.h>
 #include <pspctrl.h>
 #include <pspdisplay.h>
@@ -18,6 +19,7 @@
 #include <stdlib.h>
 #include "app.h"
 #include "ui.h"
+#include "config.h"
 #include "lang.h"
 #include "fsutil.h"
 #include "work.h"
@@ -287,6 +289,8 @@ static UiNote note_result(int r, const char *ok) {
 static UiNote paste_here(void) {
     if (!clip.path[0]) return NO_NOTE;
     if (usb_is_on()) return USB_BLOCKS;
+    if (!scePowerIsPowerOnline() && scePowerGetBatteryLifePercent() < 20)
+        return NOTE(NOTE_WARN, L("Battery under 20%: charge it first.", "Baterai di bawah 20%: cas dulu."));
     char dst[PATH_LEN];
     snprintf(dst, sizeof(dst), "%s/%s", cwd, base(clip.path));
     if (fs_exists(dst)) return NOTE(NOTE_WARN, L("Something with that name is already here.",
@@ -294,7 +298,15 @@ static UiNote paste_here(void) {
     busy(base(clip.path), WORK_COPY, clip.path, dst);
     int r = clip.cut ? fs_move_tree(clip.path, dst, progress) : fs_copy_tree(clip.path, dst, progress);
     UiNote note = note_result(r, clip.cut ? L("Moved.", "Dipindahkan.") : L("Copied.", "Disalin."));
-    if (r == 0 && clip.cut) clip.path[0] = '\0';
+    if (r == 0 && clip.cut) {
+        // Keep recent games, pins and play counts pointing at the new place:
+        // an ISO moved as a file, or a PS1 game moved as its folder.
+        char from_eb[PATH_LEN + 16], to_eb[PATH_LEN + 16];
+        snprintf(from_eb, sizeof(from_eb), "%s/EBOOT.PBP", clip.path);
+        snprintf(to_eb, sizeof(to_eb), "%s/EBOOT.PBP", dst);
+        if (cfg_rename_path(clip.path, dst) + cfg_rename_path(from_eb, to_eb) > 0) cfg_save();
+        clip.path[0] = '\0';
+    }
     return work_done(note);
 }
 

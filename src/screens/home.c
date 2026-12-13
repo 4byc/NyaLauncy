@@ -21,25 +21,27 @@
 // ---------- main menu ----------
 // Only the things used most live on the main menu; everything else is in
 // Settings, with button shortcuts shown in the footer.
-#define MENU_COUNT 6
+#define MENU_COUNT 7
 static const char *menu[LANG_COUNT][MENU_COUNT] = {
-    { "Game", "Homebrew", "Music", "Files", "Plugins", "Settings" },
-    { "Game", "Homebrew", "Musik", "File",  "Plugin",  "Pengaturan" },
+    { "Game", "Homebrew", "Music", "Video", "Files", "Plugins", "Settings" },
+    { "Game", "Homebrew", "Musik", "Video", "File",  "Plugin",  "Pengaturan" },
 };
 
 static const char *menu_desc[LANG_COUNT][MENU_COUNT][2] = {
     {
         { "Play your ISO/CSO/ZSO games from the internal",  "storage or the Memory Stick." },
-        { "Launch homebrew, PS1 and PSN games from",        "PSP/GAME on any storage." },
+        { "Launch homebrew and PSN games from PSP/GAME",    "on any storage. PS1 games are in Game." },
         { "Play the MP3s in MUSIC. It keeps playing while",  "you browse; START in Music stops it." },
+        { "Watch the UMD Video ISOs in ISO/VIDEO with the",  "XMB's own player." },
         { "Copy, move and delete files; back up or delete", "save data. No PC needed." },
         { "Turn ARK plugins on or off. Changes apply after", "a restart." },
         { "Display & Sound, Games, System (USB, boot, info)", "and Power. Shortcut: /\\" },
     },
     {
         { "Mainkan game ISO/CSO/ZSO dari memori internal",  "atau Memory Stick." },
-        { "Jalankan homebrew, game PS1 dan PSN dari",       "PSP/GAME di penyimpanan mana pun." },
+        { "Jalankan homebrew dan game PSN dari PSP/GAME",   "di penyimpanan mana pun. Game PS1 ada di Game." },
         { "Putar MP3 di folder MUSIC. Tetap jalan saat",      "kamu menjelajah; START di Musik menghentikan." },
+        { "Tonton ISO UMD Video di ISO/VIDEO dengan",        "pemutar bawaan XMB." },
         { "Salin, pindah dan hapus file; backup atau hapus", "save data. Tanpa PC." },
         { "Nyalakan atau matikan plugin ARK. Berlaku",       "setelah PSP di-restart." },
         { "Tampilan & Suara, Game, Sistem (USB, boot, info)", "dan Daya. Pintasan: /\\" },
@@ -107,7 +109,7 @@ static void refresh_stats(void) {
 // Left/Right move along a row, Up/Down switch rows.
 #define MAX_CARDS  6                    // recent games (RECENT_MAX) + All games
 #define CARDS_SHOWN 3
-#define ICON_COUNT 6
+#define ICON_COUNT 7
 #define ICON_Y     172                  // centre of the round icons (pixels)
 #define ICON_R     15
 
@@ -152,6 +154,19 @@ static const char *icon_art[ICON_COUNT][13] = {
         "  #####  ####",
         "  ####    ## ",
         "             ",
+        "             " },
+    {   "             ",                  // Video: a film strip
+        "#############",
+        "# # # # # # #",
+        "#############",
+        "#  ###      #",
+        "#  ## ##    #",
+        "#  ##   ##  #",
+        "#  ## ##    #",
+        "#  ###      #",
+        "#############",
+        "# # # # # # #",
+        "#############",
         "             " },
     {   "             ",                  // Files: a folder
         " ####        ",
@@ -398,7 +413,7 @@ void autostart_last_game(void) {
 }
 
 // Same order as menu[]; OPEN_POWER is only reachable through START.
-enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_MUSIC, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_POWER };
+enum { OPEN_GAME, OPEN_HOMEBREW, OPEN_MUSIC, OPEN_VIDEO, OPEN_FILES, OPEN_PLUGINS, OPEN_SETTINGS, OPEN_POWER };
 
 void home_screen(int safe_mode) {
     int row = 0, card = 0, icon = 0;
@@ -431,6 +446,11 @@ void home_screen(int safe_mode) {
         if (p & PSP_CTRL_TRIANGLE) open = OPEN_SETTINGS;    // shortcut
         if (p & PSP_CTRL_START)    open = OPEN_POWER;       // shortcut
         if ((p & PSP_CTRL_SQUARE) && card_count > 0) launch = 0;    // continue the last game
+        // Never start a game while USB is on: the PC may still be copying.
+        if (launch >= 0 && usb_is_on()) {
+            ui_note(NOTE(NOTE_WARN, L("USB is on: wait for the PC to finish, then hold L+R.", "USB menyala: tunggu PC selesai, lalu tahan L+R.")));
+            launch = -1; armed = -1;
+        }
         // A game starts only on a second press of the same button, so a
         // stray press never launches one by accident.
         unsigned int key = p & (PSP_CTRL_CROSS | PSP_CTRL_SQUARE);
@@ -459,6 +479,7 @@ void home_screen(int safe_mode) {
             case OPEN_GAME:     games_screen(); break;
             case OPEN_HOMEBREW: homebrew_screen(); break;
             case OPEN_MUSIC:    music_screen(); break;
+            case OPEN_VIDEO:    video_screen(); break;
             case OPEN_FILES:    files_screen(); break;
             case OPEN_PLUGINS:  plugin_manager_screen(); break;
             case OPEN_SETTINGS: settings_screen(); break;

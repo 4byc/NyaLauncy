@@ -264,6 +264,7 @@ UiNote restore_screen(const Game *g) {
             if (list.sel >= n) list.sel = n - 1;
             continue;
         }
+        if ((p & PSP_CTRL_CROSS) && BATTERY_LOW()) { note = BATTERY_LOW_NOTE; p &= ~PSP_CTRL_CROSS; }
         if (p & PSP_CTRL_CROSS) {
             const BackupInfo *b = &bk[list.sel];
             if (!ask(L("Restore saves", "Pulihkan save"),

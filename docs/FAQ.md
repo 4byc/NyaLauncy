@@ -41,8 +41,9 @@ after a crash.
 
 **My game is not in the list.**
 Put `.iso` / `.cso` files in the `ISO` folder at the root of the storage.
-Folders inside `ISO` become categories. PS1 games, PSN games and homebrew go in
-`PSP/GAME` and show up under **Homebrew**.
+Folders inside `ISO` become categories. PS1 games go in `PSP/GAME/<name>/EBOOT.PBP`
+and show up in the game list (tab **PS1**). PSN games and homebrew go in `PSP/GAME`
+too and show up under **Homebrew**.
 
 **How do I get back to the normal XMB?**
 Power menu (**START**) → Exit / Restart to XMB. If you use *Boot into
@@ -99,6 +100,16 @@ next to the clock.
 MP3s in a `MUSIC` folder on internal storage or the Memory Stick (two folders
 deep). For a picture on the spinning record in Nerd Mode, use MP3s with a cover
 in their tags, or put a `cover.jpg` (or `folder.jpg`) in the song's folder.
+
+**How do I watch a UMD Video ISO? / The internal storage is gone after a movie.**
+Put UMD Video ISOs in `ISO/VIDEO` and open **Video** on Home. With *Boot into
+NyaLauncy* on, the PSP restarts once into the XMB; open the movie from the
+**Video** column. ARK then restarts the XMB with the movie in its virtual UMD
+drive and plays it. While it is there, the XMB hides the internal storage, so
+NyaLauncy cannot be opened. To come back: hold POWER up for a few seconds until
+the PSP is off (not Shutdown in the SELECT menu, which can freeze with a
+movie mounted), turn it on, then open **Game > System Storage > NyaLauncy**
+once. That also turns *Boot into NyaLauncy* back on for the next start.
 
 **How do I take a screenshot?**
 In NyaLauncy: **L+R+SELECT** (saved to `PSP/SCREENSHOT/NyaLauncy/`). In games

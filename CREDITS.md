@@ -9,10 +9,12 @@ NyaLauncy stands on the work of the PSP homebrew community. Thank you all.
 | [pspdev / PSPSDK](https://github.com/pspdev) | The whole toolchain, SDK headers and libraries NyaLauncy is built with. |
 | [ARK-4](https://github.com/PSP-Archive/ARK-4) (PSP-Archive) | NyaLauncy is written for ARK. Adapted from its source: USB mass storage mode (`extras/menus/arkMenu/src/usb.cpp`), how ISOs, homebrew, PS1 and PSN games are launched (`iso.cpp`, `eboot.cpp`), `SystemCtrlForUser` NIDs (`libs/SystemCtrlForUser/SystemCtrlForUser.S`), apitype and driver constants (`common/include/pspinit.h`, `systemctrl_se.h`, `entry.h`), and the behaviour of `SETTINGS.TXT` / launcher mode (`core/systemctrl`). |
 | [ARK-5](https://github.com/PSP-Arkfive/ARK-5) (PSP-Arkfive) | The firmware NyaLauncy is tested on; its wiki documents the `PLUGINS.TXT` format. |
+| [stb_image](https://github.com/nothings/stb) by Sean Barrett | Decodes the PNG game pictures and the JPEG album covers. Built into NyaLauncy's `EBOOT.PBP` from the pspdev package. |
 
 ## Licenses of the projects above (checked 2026-12-02)
 
 - **PSPSDK** is under a BSD-style 3-clause license. NyaLauncy's `EBOOT.PBP` links PSPSDK libraries, so binary releases must include PSPSDK's copyright notice and conditions ([pspsdk LICENSE](https://github.com/pspdev/pspsdk/blob/master/LICENSE)).
+- **stb_image** is dual-licensed: public domain or MIT, at the user's choice ([LICENSE](https://github.com/nothings/stb/blob/master/LICENSE)). NyaLauncy uses it under the MIT license; its notice is in the release zip.
 - **ARK-5** is GPL-3.0 ([LICENSE](https://github.com/PSP-Arkfive/ARK-5/blob/main/LICENSE)).
 - **psp5** is GPL-3.0. Only ideas were taken from it, no code.
 - **ARK-4**'s repository has no license file. The parts NyaLauncy adapts come from the ARK codebase that continues as GPL-3.0 in ARK-5, so NyaLauncy is released under **GPL-3.0** ([LICENSE](LICENSE)) to stay compatible.
@@ -42,3 +44,5 @@ NyaLauncy only turns plugins on and off; it does not ship any. The plugins teste
 ## NyaLauncy
 
 Nya the NerdCat is original ASCII art made for this project.
+
+NyaLauncy was built with help from an AI coding assistant (Claude by Anthropic). The design, every decision and the testing on a real PSP Go are the author's.

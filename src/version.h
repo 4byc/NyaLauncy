@@ -4,7 +4,7 @@
 // the release notes all use it. Bump NYA_MINOR for every build that goes
 // to the PSP, NYA_MAJOR for big releases (minor back to 0).
 #define NYA_MAJOR 1
-#define NYA_MINOR 0
+#define NYA_MINOR 1
 #define NYA_STR_(x) #x
 #define NYA_STR(x)  NYA_STR_(x)
 // "v1.00": minor always two digits

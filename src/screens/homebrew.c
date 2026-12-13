@@ -1,5 +1,5 @@
-// Homebrew & PS1: everything in PSP/GAME with an EBOOT.PBP - homebrew, PS1
-// games (POPS) and PSN games. The type and title come from the PARAM.SFO
+// Homebrew: everything in PSP/GAME with an EBOOT.PBP - homebrew and PSN
+// games. PS1 games (POPS) are listed in Games instead. The type and title come from the PARAM.SFO
 // inside the EBOOT. Launching follows ARK-4 extras/menus/arkMenu/src/eboot.cpp
 // (executeHomebrew, executePOPS, executePSN).
 #include <pspkernel.h>
@@ -56,6 +56,7 @@ static void read_pbp_info(App *a) {
 }
 
 static void scan_dir(const char *root, int internal, int with_info) {
+    (void)with_info;            // every EBOOT is read: PS1 games are left out
     SceUID d = sceIoDopen(root);
     if (d < 0) return;
     SceIoDirent ent;
@@ -69,8 +70,8 @@ static void scan_dir(const char *root, int internal, int with_info) {
             if (fs_exists(a->path)) {
                 snprintf(a->name, sizeof(a->name), "%s", ent.d_name);
                 a->internal = internal;
-                if (with_info) read_pbp_info(a);
-                app_count++;
+                read_pbp_info(a);           // PS1 games are listed in Games
+                if (a->type != APP_PS1) app_count++;
             }
         }
         memset(&ent, 0, sizeof(ent));
@@ -139,6 +140,11 @@ void homebrew_screen(void) {
         if (p & UI_REDRAW) dirty = 1;
         if (p & PSP_CTRL_CIRCLE) return;
         if (ui_list_input(&list, p, app_count, LIST_ROWS)) dirty = 1;
+        if (app_count > 0 && (p & PSP_CTRL_CROSS) && usb_is_on()) {
+            // Never start an app while USB is on: the PC may still be copying.
+            ui_note(NOTE(NOTE_WARN, L("USB is on: wait for the PC to finish, then hold L+R.", "USB menyala: tunggu PC selesai, lalu tahan L+R.")));
+            p &= ~PSP_CTRL_CROSS;
+        }
         if (app_count > 0 && (p & PSP_CTRL_CROSS)) {
             const App *a = &apps[list.sel];
             ui_header(L("Launching", "Menjalankan"));

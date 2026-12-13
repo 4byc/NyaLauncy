@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include "app.h"
 #include "ui.h"
+#include "sound.h"
 #include "player.h"
 #include "config.h"
 #include "lang.h"
@@ -231,6 +232,8 @@ void power_screen(void) {
         if (p & PSP_CTRL_CROSS) {
             int sel = first + list.sel;
             if (sel == PW_BACK) return;
+            // Nothing leaves while USB is on: the PC may still be copying.
+            if (usb_is_on()) { armed = -1; sound_play(SND_ERROR); dirty = 1; continue; }
             int needs_confirm = sel >= PW_RESTART || (sel == PW_XMB && bootmode_is_on());
             if (needs_confirm && armed != sel) {
                 armed = sel;        // ask once more before restart/sleep/off
@@ -258,8 +261,8 @@ void power_screen(void) {
                          item_name(armed));
                 ui_note(NOTE(NOTE_WARN, confirm));
             } else if (usb_is_on()) {
-                ui_note(NOTE(NOTE_WARN, L("USB is on: it will be turned off first. Eject on your PC!",
-                                          "USB menyala: akan dimatikan dulu. Eject di PC-mu!")));
+                ui_note(NOTE(NOTE_WARN, L("USB is on: eject on your PC, then hold L+R first.",
+                                          "USB menyala: eject di PC, lalu tahan L+R dulu.")));
             }
             ui_footer(L("X select   O back", "X pilih   O kembali"));
         }

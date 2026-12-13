@@ -19,6 +19,7 @@ int  sctrlKernelLoadExecVSHWithApitype(int apitype, const char *file, LoadExecPa
 void sctrlSESetUmdFile(char *file);
 void sctrlSESetBootConfFileIndex(int index);
 void sctrlSESetDiscType(int type);
+int  sctrlKernelExitVSH(void *param);   // leave to the XMB (VSH) without a full restart
 
 // Apitypes (pspinit.h)
 #define APITYPE_UMDEMU_MS1 0x123    // ISO on Memory Stick
@@ -30,7 +31,9 @@ void sctrlSESetDiscType(int type);
 
 #define MODE_UMD           0        // boot config for PSN games (arkMenu PSN_DRIVER)
 #define MODE_INFERNO       3        // ISO driver (systemctrl_se.h)
+#define MODE_VSHUMD        4        // XMB with an ISO in the virtual UMD drive
 #define DISC_TYPE_GAME     0x10
+#define DISC_TYPE_VIDEO    0x20     // PSP_UMD_TYPE_VIDEO (pspumd.h)
 #define UMD_EBOOT_BIN      "disc0:/PSP_GAME/SYSDIR/EBOOT.BIN"
 
 #endif

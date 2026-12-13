@@ -87,6 +87,19 @@ int pbp_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *ca
     return found ? 0 : -5;
 }
 
+int pbp_get_string(iso_read_fn rd, void *ctx, const char *key, char *out, int cap) {
+    unsigned char hdr[16];
+    if (rd(ctx, 0, hdr, sizeof(hdr)) != (int)sizeof(hdr)) return -1;
+    if (memcmp(hdr, "\0PBP", 4) != 0) return -2;
+    unsigned int off = le32(hdr + 8), end = le32(hdr + 12);
+    if (end <= off) return -3;
+    unsigned int size = end - off;
+    static unsigned char sfo[SFO_BUF];
+    if (size > SFO_BUF) size = SFO_BUF;
+    if (rd(ctx, off, sfo, size) != (int)size) return -4;
+    return sfo_get_string(sfo, size, key, out, cap) == 0 ? 0 : -5;
+}
+
 // Reads PSP_GAME/PARAM.SFO of a plain ISO into a static buffer.
 // Returns its size, or <0 if it is not a plain ISO or has no PARAM.SFO.
 static int iso_read_sfo(iso_read_fn rd, void *ctx, unsigned char **out) {
@@ -124,16 +137,32 @@ int iso_get_info(iso_read_fn rd, void *ctx, char *title, int title_cap, char *id
     return ok ? 0 : -6;
 }
 
-int iso_find_file(iso_read_fn rd, void *ctx, const char *name, unsigned int *off, unsigned int *size) {
+int iso_find_in(iso_read_fn rd, void *ctx, const char *dir, const char *name, unsigned int *off, unsigned int *size) {
     unsigned char pvd[SECTOR];
     if (rd(ctx, 16 * SECTOR, pvd, SECTOR) != SECTOR) return -1;
     if (pvd[0] != 1 || memcmp(pvd + 1, "CD001", 5) != 0) return -2;
     unsigned int root_lba = le32(pvd + 156 + 2), root_size = le32(pvd + 156 + 10);
     unsigned int dir_lba, dir_size, lba;
-    if (find_entry(rd, ctx, root_lba, root_size, "PSP_GAME", 1, &dir_lba, &dir_size) < 0) return -3;
+    if (find_entry(rd, ctx, root_lba, root_size, dir, 1, &dir_lba, &dir_size) < 0) return -3;
     if (find_entry(rd, ctx, dir_lba, dir_size, name, 0, &lba, size) < 0) return -4;
     *off = lba * SECTOR;
     return 0;
+}
+
+int iso_find_file(iso_read_fn rd, void *ctx, const char *name, unsigned int *off, unsigned int *size) {
+    return iso_find_in(rd, ctx, "PSP_GAME", name, off, size);
+}
+
+int iso_video_info(iso_read_fn rd, void *ctx, char *title, int title_cap) {
+    unsigned int off, size;
+    if (iso_find_in(rd, ctx, "UMD_VIDEO", "PLAYLIST.UMD", &off, &size) < 0) return 0;
+    if (title && title_cap > 0 && iso_find_in(rd, ctx, "UMD_VIDEO", "PARAM.SFO", &off, &size) == 0) {
+        static unsigned char sfo[SFO_BUF];
+        if (size > SFO_BUF) size = SFO_BUF;
+        if (rd(ctx, off, sfo, size) == (int)size && sfo_get_string(sfo, size, "TITLE", title, title_cap) < 0)
+            title[0] = '\0';
+    }
+    return 1;
 }
 
 int pbp_find_entry(iso_read_fn rd, void *ctx, int entry, unsigned int *off, unsigned int *size) {
