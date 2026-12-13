@@ -80,6 +80,83 @@ static int under(const char *p, const char *dir) {
     return n && !strncasecmp(p, dir, n) && (p[n] == '\0' || p[n] == '/');
 }
 
+// ---------- the user's own locks ----------
+// Files, folders and saves the user locked: they cannot be deleted or moved
+// until unlocked. Kept in LOCKS.TXT next to NyaLauncy, one path per line.
+#define MAX_LOCKS 64
+static char locks[MAX_LOCKS][PATH_LEN];
+static int  lock_count = -1;            // -1: not read yet
+
+static void locks_file(char *out, int cap) {
+    snprintf(out, cap, "%s", app_install_path());
+    char *slash = strrchr(out, '/');
+    if (slash) snprintf(slash + 1, cap - (slash + 1 - out), "LOCKS.TXT");
+}
+
+static void locks_load(void) {
+    if (lock_count >= 0) return;
+    lock_count = 0;
+    char f[PATH_LEN];
+    locks_file(f, sizeof(f));
+    SceUID fd = sceIoOpen(f, PSP_O_RDONLY, 0);
+    if (fd < 0) return;
+    static char buf[MAX_LOCKS * PATH_LEN];
+    int n = sceIoRead(fd, buf, sizeof(buf) - 1);
+    sceIoClose(fd);
+    if (n <= 0) return;
+    buf[n] = '\0';
+    for (char *line = strtok(buf, "\r\n"); line && lock_count < MAX_LOCKS; line = strtok(NULL, "\r\n"))
+        if (line[0]) snprintf(locks[lock_count++], PATH_LEN, "%s", line);
+}
+
+static int locks_save(void) {
+    char f[PATH_LEN];
+    locks_file(f, sizeof(f));
+    SceUID fd = sceIoOpen(f, PSP_O_WRONLY | PSP_O_CREAT | PSP_O_TRUNC, 0777);
+    if (fd < 0) return -1;
+    for (int i = 0; i < lock_count; i++) {
+        sceIoWrite(fd, locks[i], strlen(locks[i]));
+        sceIoWrite(fd, "\n", 1);
+    }
+    sceIoClose(fd);
+    return 0;
+}
+
+static int lock_index(const char *p) {
+    locks_load();
+    for (int i = 0; i < lock_count; i++) if (!strcasecmp(locks[i], p)) return i;
+    return -1;
+}
+
+static int under(const char *p, const char *dir);
+
+// Locked by the user: the path itself or a folder it is in.
+static int user_locked(const char *p) {
+    locks_load();
+    for (int i = 0; i < lock_count; i++) if (under(p, locks[i])) return 1;
+    return 0;
+}
+
+// Locked, or a folder holding something locked (deleting or moving it
+// would take the locked item along).
+static int lock_blocks(const char *p) {
+    if (user_locked(p)) return 1;
+    for (int i = 0; i < lock_count; i++) if (under(locks[i], p)) return 1;
+    return 0;
+}
+
+static int lock_set(const char *p, int on) {
+    int i = lock_index(p);
+    if (on && i < 0) {
+        if (lock_count >= MAX_LOCKS) return -2;
+        snprintf(locks[lock_count++], PATH_LEN, "%s", p);
+    } else if (!on && i >= 0) {
+        memmove(locks[i], locks[i + 1], (lock_count - i - 1) * PATH_LEN);
+        lock_count--;
+    }
+    return locks_save();
+}
+
 // Paths that must never be deleted or moved.
 static int is_protected(const char *p) {
     const char *s = strchr(p, '/');
@@ -202,6 +279,8 @@ static UiNote note_result(int r, const char *ok) {
 
 #define USB_BLOCKS NOTE(NOTE_WARN, L("USB is on: turn it off (hold L+R) before changing files.", \
                                      "USB menyala: matikan (tahan L+R) sebelum mengubah file."))
+#define USER_LOCKED NOTE(NOTE_WARN, L("Locked by you: unlock it first (X > Unlock).", \
+                                      "Kamu kunci: buka kuncinya dulu (X > Buka kunci)."))
 #define PROTECTED  NOTE(NOTE_WARN, L("This folder is protected and cannot be changed.", \
                                      "Folder ini dilindungi dan tidak bisa diubah."))
 
@@ -260,6 +339,7 @@ static int confirm_delete(const Entry *e) {
 static UiNote delete_entry(const Entry *e) {
     if (usb_is_on()) return USB_BLOCKS;
     if (is_protected(e->path)) return PROTECTED;
+    if (lock_blocks(e->path)) return USER_LOCKED;
     if (!confirm_delete(e)) return NO_NOTE;
     busy(e->title[0] ? e->title : e->name, WORK_DELETE, e->path, NULL);
     return work_done(note_result(fs_delete_tree(e->path, progress), L("Deleted.", "Dihapus.")));
@@ -293,12 +373,15 @@ static int confirm_unlock(const Entry *e) {
 }
 
 // ---------- actions menu ----------
-enum { ACT_COPY, ACT_CUT, ACT_PASTE, ACT_DELETE, ACT_SAVE_COPY, ACT_UNLOCK, ACT_LOCK, ACT_CANCEL };
+enum { ACT_COPY, ACT_CUT, ACT_PASTE, ACT_DELETE, ACT_SAVE_COPY, ACT_UNLOCK, ACT_LOCK,
+       ACT_MY_LOCK, ACT_MY_UNLOCK, ACT_CANCEL };
 
 static int pick_action(const Entry *e) {
-    int acts[8], n = 0;
+    int acts[10], n = 0;
     if (e && under(e->path, unlocked)) acts[n++] = ACT_LOCK;
     else if (e && is_protected(e->path) && strchr(e->path, '/')[1]) acts[n++] = ACT_UNLOCK;
+    else if (e && lock_index(e->path) >= 0) acts[n++] = ACT_MY_UNLOCK;
+    else if (e && !user_locked(e->path)) acts[n++] = ACT_MY_LOCK;
     if (tab == TAB_SAVE) {
         if (e && ms_available()) acts[n++] = ACT_SAVE_COPY;
         if (e) acts[n++] = ACT_DELETE;
@@ -333,6 +416,8 @@ static int pick_action(const Entry *e) {
                                                             : L("Copy to internal storage", "Salin ke memori internal"); break;
                 case ACT_UNLOCK:    label = L("Unlock (allow move/delete)", "Buka kunci (boleh pindah/hapus)"); break;
                 case ACT_LOCK:      label = L("Lock again", "Kunci lagi"); break;
+                case ACT_MY_LOCK:   label = L("Lock (keep safe from delete/move)", "Kunci (aman dari hapus/pindah)"); break;
+                case ACT_MY_UNLOCK: label = L("Unlock", "Buka kunci"); break;
                 case ACT_CANCEL:    label = L("Cancel", "Batal"); break;
                 }
                 ui_item(i == list.sel, "%s", label);
@@ -353,6 +438,7 @@ static UiNote run_action(int act, Entry *e) {
     case ACT_COPY:
     case ACT_CUT:
         if (act == ACT_CUT && is_protected(e->path)) return PROTECTED;
+        if (act == ACT_CUT && lock_blocks(e->path)) return USER_LOCKED;
         snprintf(clip.path, sizeof(clip.path), "%s", e->path);
         clip.cut = act == ACT_CUT;
         return NOTE(NOTE_INFO, L("Now open the target folder and choose Paste.",
@@ -367,6 +453,17 @@ static UiNote run_action(int act, Entry *e) {
     case ACT_LOCK:
         unlocked[0] = '\0';
         return NOTE(NOTE_OK, L("Locked again.", "Terkunci lagi."));
+    case ACT_MY_LOCK:
+    case ACT_MY_UNLOCK: {
+        if (usb_is_on()) return USB_BLOCKS;             // LOCKS.TXT is on the storage
+        int r = lock_set(e->path, act == ACT_MY_LOCK);
+        if (r == -2) return NOTE(NOTE_WARN, L("Too many locks (64). Unlock something first.",
+                                              "Kunci terlalu banyak (64). Buka salah satu dulu."));
+        if (r < 0) return NOTE(NOTE_ERROR, L("Could not save LOCKS.TXT.", "Gagal menyimpan LOCKS.TXT."));
+        return act == ACT_MY_LOCK ? NOTE(NOTE_OK, L("Locked: it cannot be deleted or moved.",
+                                                    "Terkunci: tidak bisa dihapus atau dipindah."))
+                                  : NOTE(NOTE_OK, L("Unlocked.", "Kunci dibuka."));
+    }
     }
     return NO_NOTE;
 }
@@ -416,13 +513,15 @@ static void draw(UiList *list, UiNote note) {
         Entry *e = &entries[i];
         char size[16];
         human(e->size, size, sizeof(size));
+        // [L]: locked by the user (or inside a folder they locked)
+        const char *lk = user_locked(e->path) ? "[L]" : "   ";
         if (tab == TAB_SAVE)
-            ui_item(i == list->sel, "[%s] %-44.44s %9s", e->internal ? "INT" : "MS ",
+            ui_item(i == list->sel, "[%s]%s %-41.41s %9s", e->internal ? "INT" : "MS ", lk,
                     e->title[0] ? e->title : e->name, size);
         else if (e->dir)
-            ui_item(i == list->sel, "[DIR] %.56s", e->name);
+            ui_item(i == list->sel, "[DIR]%s %.53s", lk, e->name);
         else
-            ui_item(i == list->sel, "      %-46.46s %9s", e->name, size);
+            ui_item(i == list->sel, "     %s %-43.43s %9s", lk, e->name, size);
     }
 
     if (count > 0) {
@@ -436,6 +535,9 @@ static void draw(UiList *list, UiNote note) {
         if (note.kind == NOTE_NONE && is_protected(e->path))
             note = NOTE(NOTE_INFO, L("Protected: cannot be deleted or moved.",
                                      "Dilindungi: tidak bisa dihapus atau dipindah."));
+        else if (note.kind == NOTE_NONE && user_locked(e->path))
+            note = NOTE(NOTE_INFO, L("[L] Locked by you: safe from delete and move.",
+                                     "[L] Kamu kunci: aman dari hapus dan pindah."));
     }
     if (note.kind == NOTE_NONE && count >= MAX_ENTRIES)   // the scan stops at the limit
         note = NOTE(NOTE_INFO, L("Folder full: only the first 256 items are shown.",
