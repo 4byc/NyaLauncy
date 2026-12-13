@@ -474,6 +474,7 @@ void home_screen(int safe_mode) {
         }
 
         if (full) {
+            armed = -1;             // a full redraw drops an open start question
             full = moved = 0;
             ui_header(L("Home", "Beranda"));
             ui_no_frame();
@@ -489,6 +490,7 @@ void home_screen(int safe_mode) {
         }
         ++frames;
         if (frames % 15 == 0) nya_mouth(frames / 15, tip % 2);
+        if (armed >= 0) frames = 0;  // the start question stays until answered
         if (frames >= 300) {        // next tip every ~5 s
             frames = 0;
             draw_status(safe_mode, ++tip);
